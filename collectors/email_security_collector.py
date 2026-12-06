@@ -157,7 +157,7 @@ class EmailSecurityCollector(BaseCollector):
         spf_values, spf_lookup, spf_error = self._lookup_txt(domain)
         spf_records = [
             value for value in spf_values
-            if value.lower().startswith("v=spf1")
+            if value.split(";", 1)[0].strip().lower() == "v=spf1"
         ]
 
         if spf_error:
@@ -193,7 +193,7 @@ class EmailSecurityCollector(BaseCollector):
         dmarc_values, dmarc_lookup, dmarc_error = self._lookup_txt(dmarc_name)
         dmarc_records = [
             value for value in dmarc_values
-            if value.lower().startswith("v=dmarc1")
+            if value.split(";", 1)[0].strip().lower() == "v=dmarc1"
         ]
 
         if dmarc_error:
@@ -235,15 +235,20 @@ class EmailSecurityCollector(BaseCollector):
             selector_name = f"{selector}._domainkey.{domain}"
             values, lookup_status, lookup_error = self._lookup_txt(selector_name)
 
-            dkim_records = [
-                value for value in values
-                if "p=" in value.lower()
-                and (
-                    "v=dkim1" in value.lower()
-                    or value.lower().lstrip().startswith("p=")
-                    or " k=" in value.lower()
+            dkim_records = []
+            for value in values:
+                tags = self._parse_tags(value)
+                normalized_value = value.lower().lstrip()
+
+                has_public_key = "p" in tags
+                has_dkim_markers = (
+                    tags.get("v", "").lower() == "dkim1"
+                    or "k" in tags
+                    or normalized_value.startswith("p=")
                 )
-            ]
+
+                if has_public_key and has_dkim_markers:
+                    dkim_records.append(value)
 
             selector_results[selector] = (
                 "found" if dkim_records else lookup_status
