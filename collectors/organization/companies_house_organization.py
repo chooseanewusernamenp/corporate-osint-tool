@@ -94,7 +94,7 @@ class CompaniesHouseOrganizationCollector(BaseCollector):
                 key: value
                 for key, value in {
                     "status_detail": data.get("company_status_detail"),
-                    "previous_names": previous_names,
+                    "historical_names": previous_names,
                     "jurisdiction": data.get("jurisdiction"),
                     "has_charges": data.get("has_charges"),
                     "has_insolvency_history": data.get("has_insolvency_history"),
