@@ -87,9 +87,6 @@ class CompaniesHousePersonCollector(BasePersonCollector):
             confidence=1.0
         )
 
-        #temporarily
-        print(f"[+] Total officer records retrieved: {len(officers)}")
-
         for officer in officers:
             name = officer.get("name")
 
@@ -136,9 +133,6 @@ class CompaniesHousePersonCollector(BasePersonCollector):
                     else f"person:gb:{entity_hash}"
                 )
 
-
-            appointed_on = officer.get("appointed_on")
-            resigned_on = officer.get("resigned_on")
 
             role_status = (
                 "former"
