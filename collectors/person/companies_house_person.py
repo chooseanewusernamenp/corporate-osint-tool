@@ -192,7 +192,8 @@ class CompaniesHousePersonCollector(BasePersonCollector):
             relationship = Relationship(
                 id=(
                     f"{relationship_type.lower()}:"
-                    f"{entity.id}:{entity_id}:{role}"
+                    f"{entity.id}:{entity_id}:{role}:"
+                    f"{appointed_on or ''}:{resigned_on or ''}"
                 ),
                 source=entity.id,
                 target=entity_id,
