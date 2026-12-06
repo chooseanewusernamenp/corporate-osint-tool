@@ -111,7 +111,8 @@ class IPEnrichmentCollectorTests(unittest.TestCase):
         address = ipaddress.ip_address("2001:4860:4860::8888")
         query = self.collector._cymru_query(address)
         self.assertTrue(query.endswith(".origin6.asn.cymru.com"))
-        self.assertEqual(query.count("."), 32)
+        nibble_prefix = query.split(".origin6.asn.cymru.com")[0]
+        self.assertEqual(nibble_prefix.count("."), 31)
 
     def test_handles_rdap_failure_but_keeps_asn_and_ptr(self):
         import ipaddress
