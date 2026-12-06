@@ -116,10 +116,6 @@ class CompaniesHousePersonCollector(BasePersonCollector):
                 entity_type = "Person"
                 entity_id = f"person:gb:{entity_hash}"
 
-
-            appointed_on = officer.get("appointed_on")
-            resigned_on = officer.get("resigned_on")
-
             role_status = (
                 "former"
                 if officer.get("resigned_on")
