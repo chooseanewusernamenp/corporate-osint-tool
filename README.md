@@ -11,6 +11,7 @@ Automated corporate OSINT investigation pipeline.
 - Person and officer collection
 - Domain and DNS reconnaissance
 - Email security checks (SPF, DMARC and common DKIM selectors)
+- IP enrichment (RDAP network ownership, ASN, reverse DNS and hosting-provider hints)
 - Certificate transparency collection
 - Entity normalization
 - Relationship mapping
