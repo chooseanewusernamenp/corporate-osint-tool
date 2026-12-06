@@ -100,16 +100,24 @@ class CompaniesHousePersonCollector(BasePersonCollector):
 
             normalized_name = " ".join(name.casefold().split())
 
-            officer_profile = (officer.get("links") or {}).get("self")
+            # links.self identifies this specific company appointment, not the
+            # officer. The cross-company appointments URL is under
+            # links.officer.appointments: /officers/{officer_id}/appointments.
+            links = officer.get("links") or {}
+            officer_appointments_url = (
+                (links.get("officer") or {}).get("appointments")
+            )
             officer_path = (
-                officer_profile.strip("/").split("/")
-                if officer_profile
+                officer_appointments_url.strip("/").split("/")
+                if officer_appointments_url
                 else []
             )
             officer_id = (
                 officer_path[officer_path.index("officers") + 1]
                 if "officers" in officer_path
                 and len(officer_path) > officer_path.index("officers") + 1
+                and officer_path[officer_path.index("officers") + 2:][:1]
+                    == ["appointments"]
                 else None
             )
 
