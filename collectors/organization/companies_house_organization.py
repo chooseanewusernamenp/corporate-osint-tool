@@ -63,7 +63,11 @@ class CompaniesHouseOrganizationCollector(BaseCollector):
         # Update the existing organization, not create a duplicate.
         # Normalize organization data.
         previous_names = [
-            item.get("name")
+            {
+                "name": item.get("name"),
+                "effective_from": item.get("effective_from"),
+                "ceased_on": item.get("ceased_on")
+            }
             for item in data.get("previous_company_names", [])
             if item.get("name")
         ]
@@ -91,6 +95,13 @@ class CompaniesHouseOrganizationCollector(BaseCollector):
                 for key, value in {
                     "status_detail": data.get("company_status_detail"),
                     "previous_names": previous_names,
+                    "jurisdiction": data.get("jurisdiction"),
+                    "has_charges": data.get("has_charges"),
+                    "has_insolvency_history": data.get("has_insolvency_history"),
+                    "has_been_liquidated": data.get("has_been_liquidated"),
+                    "accounts": data.get("accounts"),
+                    "confirmation_statement": data.get("confirmation_statement"),
+                    "registered_office_address": data.get("registered_office_address"),
                     "source_registry": "Companies House"
                 }.items()
                 if value is not None
