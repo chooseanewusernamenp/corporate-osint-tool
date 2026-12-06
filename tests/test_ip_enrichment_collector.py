@@ -1,0 +1,144 @@
+import unittest
+from unittest.mock import Mock, patch
+
+import dns.resolver
+
+from collectors.ip_enrichment_collector import IPEnrichmentCollector
+from core.entity import Entity
+
+
+class FakeTXTAnswer:
+    def __init__(self, value):
+        self.strings = (value.encode("utf-8"),)
+
+
+class FakePTRAnswer:
+    def __init__(self, value):
+        self.value = value
+
+    def __str__(self):
+        return self.value
+
+
+class FakeResolver:
+    def __init__(self, txt_records=None, ptr_records=None):
+        self.txt_records = txt_records or {}
+        self.ptr_records = ptr_records or {}
+        self.queries = []
+
+    def resolve(self, name, record_type):
+        self.queries.append((name, record_type))
+        if name not in self.txt_records:
+            raise dns.resolver.NoAnswer
+        return [FakeTXTAnswer(value) for value in self.txt_records[name]]
+
+    def resolve_address(self, address):
+        self.queries.append((address, "PTR"))
+        if address not in self.ptr_records:
+            raise dns.resolver.NoAnswer
+        return [FakePTRAnswer(value) for value in self.ptr_records[address]]
+
+
+class IPEnrichmentCollectorTests(unittest.TestCase):
+
+    def setUp(self):
+        self.collector = IPEnrichmentCollector()
+
+    @patch("collectors.ip_enrichment_collector.requests.get")
+    def test_enriches_existing_ipv4_entity(self, mock_get):
+        ip = "8.8.8.8"
+        mock_response = Mock()
+        mock_response.json.return_value = {
+            "name": "GOOGLE",
+            "handle": "NET-8-8-8-0-1",
+            "type": "DIRECT ALLOCATION",
+            "country": "US",
+            "startAddress": "8.8.8.0",
+            "endAddress": "8.8.8.255",
+            "cidr0_cidrs": [{"v4prefix": "8.8.8.0", "length": 24}],
+            "entities": [{
+                "roles": ["registrant"],
+                "vcardArray": ["vcard", [
+                    ["fn", {}, "text", "Google LLC"],
+                ]],
+            }],
+        }
+        mock_response.raise_for_status.return_value = None
+        mock_get.return_value = mock_response
+
+        query = self.collector._cymru_query(__import__("ipaddress").ip_address(ip))
+        self.collector.resolver = FakeResolver(
+            txt_records={
+                query: ["15169 | 8.8.8.0/24 | US | arin | 2000-03-30"],
+            },
+            ptr_records={ip: ["dns.google."]},
+        )
+        original = Entity(
+            id=f"ip:{ip}",
+            type="IP",
+            name=ip,
+            attributes={"source_record": "A"},
+            depth=1,
+        )
+
+        result = self.collector.collect(original)
+
+        self.assertEqual(len(result.entities), 1)
+        enriched = result.entities[0]
+        self.assertEqual(enriched.id, original.id)
+        self.assertEqual(enriched.type, "IP")
+        details = enriched.extensions["ip_enrichment"]
+        self.assertEqual(details["network_owner"], "Google LLC")
+        self.assertEqual(details["asn"], "AS15169")
+        self.assertEqual(details["asn_prefix"], "8.8.8.0/24")
+        self.assertEqual(details["reverse_dns"], ["dns.google"])
+        self.assertEqual(details["hosting_provider"], "Google Cloud")
+        self.assertEqual(enriched.attributes, original.attributes)
+        self.assertEqual(len(enriched.evidence), 3)
+        self.assertFalse(result.errors)
+
+    def test_rejects_invalid_ip(self):
+        result = self.collector.collect(Entity(
+            id="ip:not-an-ip",
+            type="IP",
+            name="not-an-ip",
+        ))
+        self.assertEqual(result.entities, [])
+        self.assertTrue(any("Invalid IP" in error for error in result.errors))
+
+    def test_builds_ipv6_cymru_query(self):
+        import ipaddress
+        address = ipaddress.ip_address("2001:4860:4860::8888")
+        query = self.collector._cymru_query(address)
+        self.assertTrue(query.endswith(".origin6.asn.cymru.com"))
+        self.assertEqual(query.count("."), 32)
+
+    def test_handles_rdap_failure_but_keeps_asn_and_ptr(self):
+        import ipaddress
+        ip = "1.1.1.1"
+        query = self.collector._cymru_query(ipaddress.ip_address(ip))
+        self.collector.resolver = FakeResolver(
+            txt_records={query: ["13335 | 1.1.1.0/24 | AU | apnic | 2011-08-11"]},
+            ptr_records={ip: ["one.one.one.one."]},
+        )
+
+        with patch(
+            "collectors.ip_enrichment_collector.requests.get",
+            side_effect=__import__("requests").RequestException("offline"),
+        ):
+            result = self.collector.collect(Entity(
+                id=f"ip:{ip}",
+                type="IP",
+                name=ip,
+                depth=1,
+            ))
+
+        self.assertEqual(len(result.entities), 1)
+        details = result.entities[0].extensions["ip_enrichment"]
+        self.assertEqual(details["asn"], "AS13335")
+        self.assertEqual(details["reverse_dns"], ["one.one.one.one"])
+        self.assertTrue(any("RDAP lookup failed" in item for item in result.warnings))
+
+
+if __name__ == "__main__":
+    unittest.main()
