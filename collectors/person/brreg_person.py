@@ -73,7 +73,8 @@ class BrregPersonCollector(BasePersonCollector):
                     or "unknown"
                 )
 
-                avregistrert = item.get("avregistrert", False)
+                # A missing status must not be interpreted as a current role.
+                avregistrert = item.get("avregistrert")
                 # Determine whether the role holder is a person
                 # or another registered organization.
                 person_data = item.get("person")
@@ -125,7 +126,19 @@ class BrregPersonCollector(BasePersonCollector):
                     unique_value.encode("utf-8")
                 ).hexdigest()[:16]
 
-                entity_id = f"{prefix}:{entity_hash}"
+                if entity_type == "Organization":
+                    registered_number = organization_data.get(
+                        "organisasjonsnummer"
+                    )
+                    entity_id = (
+                        f"org:no:{registered_number}"
+                        if registered_number
+                        else f"{prefix}:{entity_hash}"
+                    )
+                else:
+                    # Brreg's public role response does not expose a stable
+                    # person identifier, so avoid cross-company name matching.
+                    entity_id = f"{prefix}:{entity_hash}"
  
 
                 if entity_id not in entities_by_id:
@@ -134,6 +147,7 @@ class BrregPersonCollector(BasePersonCollector):
                         "country": "NO",
                         "roles": [],
                         "role_status": {},
+                        "appointments": [],
                         "source_registry": "Brønnøysundregistrene",
                         "appointed_on": None,
                         "resigned_on": None
@@ -162,11 +176,33 @@ class BrregPersonCollector(BasePersonCollector):
                 if role not in discovered.attributes["roles"]:
                     discovered.attributes["roles"].append(role)
 
-                role_status = (
-                    "former" if avregistrert else "current"
-                )
+                if avregistrert is True:
+                    role_status = "former"
+                elif avregistrert is False:
+                    role_status = "current"
+                else:
+                    role_status = "unknown"
 
-                discovered.attributes["role_status"][role] = role_status
+                # Keep the per-appointment status in the appointments list.
+                # If the same holder has multiple appointments of the same
+                # role with different statuses, expose that in the summary.
+                previous_status = discovered.attributes["role_status"].get(role)
+                if previous_status is None or previous_status == role_status:
+                    discovered.attributes["role_status"][role] = role_status
+                else:
+                    discovered.attributes["role_status"][role] = "mixed"
+
+                appointment_record = {
+                    "role": role,
+                    "role_status": role_status,
+                    "appointed_on": None,
+                    "resigned_on": None,
+                    "source_registry": "Brønnøysundregistrene"
+                }
+                if appointment_record not in discovered.attributes["appointments"]:
+                    discovered.attributes["appointments"].append(
+                        appointment_record
+                    )
 
                 relationship_type = (
                     "HAS_ROLE_HOLDER"
@@ -177,7 +213,8 @@ class BrregPersonCollector(BasePersonCollector):
                 relationship = Relationship(
                     id=(
                         f"{relationship_type.lower()}:"
-                        f"{entity.id}:{entity_id}:{role}"
+                        f"{entity.id}:{entity_id}:{role}:"
+                    f"{role_status}"
                     ),
                     source=entity.id,
                     target=entity_id,
@@ -193,7 +230,6 @@ class BrregPersonCollector(BasePersonCollector):
                 )
 
                 result.relationships.append(relationship)
-
 
         result.entities.extend(entities_by_id.values())
 

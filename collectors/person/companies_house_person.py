@@ -87,9 +87,6 @@ class CompaniesHousePersonCollector(BasePersonCollector):
             confidence=1.0
         )
 
-        #temporarily
-        print(f"[+] Total officer records retrieved: {len(officers)}")
-
         for officer in officers:
             name = officer.get("name")
 
@@ -103,6 +100,30 @@ class CompaniesHousePersonCollector(BasePersonCollector):
 
             normalized_name = " ".join(name.casefold().split())
 
+            # links.self identifies this specific company appointment, not the
+            # officer. The cross-company appointments URL is under
+            # links.officer.appointments: /officers/{officer_id}/appointments.
+            links = officer.get("links") or {}
+            officer_appointments_url = (
+                (links.get("officer") or {}).get("appointments")
+            )
+            officer_path = (
+                officer_appointments_url.strip("/").split("/")
+                if officer_appointments_url
+                else []
+            )
+            officer_id = (
+                officer_path[officer_path.index("officers") + 1]
+                if "officers" in officer_path
+                and len(officer_path) > officer_path.index("officers") + 1
+                and officer_path[officer_path.index("officers") + 2:][:1]
+                    == ["appointments"]
+                else None
+            )
+
+            # Companies House officer IDs are stable across appointments.
+            # Fall back to an organization-scoped ID if the registry omits one;
+            # matching people by name alone would merge unrelated individuals.
             entity_hash = hashlib.sha256(
                 f"{company_number}:{officer_type}:{normalized_name}".encode(
                     "utf-8"
@@ -114,7 +135,12 @@ class CompaniesHousePersonCollector(BasePersonCollector):
                 entity_id = f"org:gb:{entity_hash}"
             else:
                 entity_type = "Person"
-                entity_id = f"person:gb:{entity_hash}"
+                entity_id = (
+                    f"person:gb:{officer_id}"
+                    if officer_id
+                    else f"person:gb:{entity_hash}"
+                )
+
 
             role_status = (
                 "former"
@@ -133,8 +159,18 @@ class CompaniesHousePersonCollector(BasePersonCollector):
                 },
                 "appointed_on": appointed_on,
                 "resigned_on": resigned_on,
+                "appointments": [{
+                    "role": role,
+                    "role_status": role_status,
+                    "appointed_on": appointed_on,
+                    "resigned_on": resigned_on,
+                    "source_registry": "Companies House"
+                }],
                 "source_registry": "Companies House"
             }
+
+            if officer_id:
+                attributes["officer_id"] = officer_id
 
             if entity_type == "Person":
                 attributes.update({
@@ -165,7 +201,8 @@ class CompaniesHousePersonCollector(BasePersonCollector):
             relationship = Relationship(
                 id=(
                     f"{relationship_type.lower()}:"
-                    f"{entity.id}:{entity_id}:{role}"
+                    f"{entity.id}:{entity_id}:{role}:"
+                    f"{appointed_on or ''}:{resigned_on or ''}"
                 ),
                 source=entity.id,
                 target=entity_id,

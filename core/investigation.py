@@ -28,10 +28,57 @@ class Investigation:
 
         existing = self.entities[entity.id]
 
-        # Merge attributes
+        # Merge attributes without discarding roles discovered through
+        # another company or registry response.
         existing.name = entity.name
-        existing.attributes.update(entity.attributes)
-        existing.extensions.update(entity.extensions)
+
+        incoming_attributes = dict(entity.attributes)
+        existing_roles = existing.attributes.get("roles", [])
+        incoming_roles = incoming_attributes.pop("roles", [])
+
+        if existing_roles or incoming_roles:
+            existing.attributes["roles"] = list(dict.fromkeys(
+                [*existing_roles, *incoming_roles]
+            ))
+
+        existing_role_status = existing.attributes.get("role_status", {})
+        incoming_role_status = incoming_attributes.pop("role_status", {})
+
+        if existing_role_status or incoming_role_status:
+            existing.attributes["role_status"] = {
+                **existing_role_status,
+                **incoming_role_status
+            }
+
+        existing_appointments = existing.attributes.get("appointments", [])
+        incoming_appointments = incoming_attributes.pop("appointments", [])
+
+        if existing_appointments or incoming_appointments:
+            existing.attributes["appointments"] = (
+                existing_appointments + [
+                    item for item in incoming_appointments
+                    if item not in existing_appointments
+                ]
+            )
+
+        existing.attributes.update(incoming_attributes)
+
+        incoming_extensions = dict(entity.extensions)
+        existing_historical_names = existing.extensions.get(
+            "historical_names", []
+        )
+        incoming_historical_names = incoming_extensions.pop(
+            "historical_names", []
+        )
+
+        if existing_historical_names or incoming_historical_names:
+            merged_names = existing_historical_names + [
+                item for item in incoming_historical_names
+                if item not in existing_historical_names
+            ]
+            existing.extensions["historical_names"] = merged_names
+
+        existing.extensions.update(incoming_extensions)
 
         # Merge evidence without duplicates
         known_evidence = {

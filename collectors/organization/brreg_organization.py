@@ -53,6 +53,16 @@ class BrregOrganizationCollector(BaseCollector):
 
         organization_form = data.get("organisasjonsform") or {}
 
+        historical_names = [
+            {
+                "name": item.get("navn"),
+                "effective_from": item.get("fraDato"),
+                "ceased_on": item.get("tilDato")
+            }
+            for item in data.get("historiskeNavn", [])
+            if item.get("navn")
+        ]
+
         industry_codes = []
 
         for key in ("naeringskode1", "naeringskode2", "naeringskode3"):
@@ -103,9 +113,28 @@ class BrregOrganizationCollector(BaseCollector):
             "vat_registered": data.get("registrertIMvaregisteret"),
             "extensions": {
                 "incorporation_date": data.get("stiftelsesdato"),
+                "historical_names": historical_names,
                 "registered_in_foretaksregisteret": data.get(
                     "registrertIForetaksregisteret"
                 ),
+                "registration_date_foretaksregisteret": data.get(
+                    "registreringsdatoForetaksregisteret"
+                ),
+                "registered_in_stiftelsesregisteret": data.get(
+                    "registrertIStiftelsesregisteret"
+                ),
+                "registered_in_frivillighetsregisteret": data.get(
+                    "registrertIFrivillighetsregisteret"
+                ),
+                "institutional_sector_code": data.get(
+                    "institusjonellSektorkode"
+                ),
+                "parent_organization_number": data.get("overordnetEnhet"),
+                "business_purpose": data.get("vedtektsfestetFormaal"),
+                "activity_description": data.get("aktivitet"),
+                "phone": data.get("telefon"),
+                "mobile": data.get("mobil"),
+                "email": data.get("epostadresse"),
                 "source_registry": "Brønnøysundregistrene"
             }
         })
