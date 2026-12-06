@@ -220,14 +220,6 @@ class BrregPersonCollector(BasePersonCollector):
 
                 result.relationships.append(relationship)
 
-
-                # Preserve role registration status separately.
-                discovered.attributes.setdefault(
-                    "role_status", {}
-                )[role] = (
-                    "former" if avregistrert else "current"
-                )
-
         result.entities.extend(entities_by_id.values())
 
         print(
