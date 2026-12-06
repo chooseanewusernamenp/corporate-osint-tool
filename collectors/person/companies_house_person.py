@@ -39,15 +39,40 @@ class CompaniesHousePersonCollector(BasePersonCollector):
 
         url = f"{self.API_URL}/company/{company_number}/officers"
 
+
+        officers = []
+        items_per_page = 100
+        start_index = 0
+
         try:
-            response = requests.get(
-                url,
-                auth=(api_key, ""),
-                params={"items_per_page": 100},
-                timeout=20
-            )
-            response.raise_for_status()
-            data = response.json()
+            while True:
+                response = requests.get(
+                    url,
+                    auth=(api_key, ""),
+                    params={
+                        "items_per_page": items_per_page,
+                        "start_index": start_index
+                    },
+                    timeout=20
+                )
+                response.raise_for_status()
+                data = response.json()
+
+                page_items = data.get("items", [])
+                officers.extend(page_items)
+
+                total_results = data.get("total_results")
+
+                if not page_items:
+                    break
+
+                start_index += len(page_items)
+
+                if total_results is not None:
+                    if start_index >= total_results:
+                        break
+                elif len(page_items) < items_per_page:
+                    break
 
         except requests.RequestException as e:
             result.errors.append(
@@ -62,7 +87,8 @@ class CompaniesHousePersonCollector(BasePersonCollector):
             confidence=1.0
         )
 
-        officers = data.get("items", [])
+        #temporarily
+        print(f"[+] Total officer records retrieved: {len(officers)}")
 
         for officer in officers:
             name = officer.get("name")
