@@ -53,6 +53,16 @@ class BrregOrganizationCollector(BaseCollector):
 
         organization_form = data.get("organisasjonsform") or {}
 
+        historical_names = [
+            {
+                "name": item.get("navn"),
+                "effective_from": item.get("fraDato"),
+                "ceased_on": item.get("tilDato")
+            }
+            for item in data.get("historiskeNavn", [])
+            if item.get("navn")
+        ]
+
         industry_codes = []
 
         for key in ("naeringskode1", "naeringskode2", "naeringskode3"):
@@ -103,6 +113,7 @@ class BrregOrganizationCollector(BaseCollector):
             "vat_registered": data.get("registrertIMvaregisteret"),
             "extensions": {
                 "incorporation_date": data.get("stiftelsesdato"),
+                "historical_names": historical_names,
                 "registered_in_foretaksregisteret": data.get(
                     "registrertIForetaksregisteret"
                 ),
