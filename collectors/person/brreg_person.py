@@ -146,6 +146,7 @@ class BrregPersonCollector(BasePersonCollector):
                         "country": "NO",
                         "roles": [],
                         "role_status": {},
+                        "appointments": [],
                         "source_registry": "Brønnøysundregistrene",
                         "appointed_on": None,
                         "resigned_on": None
@@ -179,6 +180,18 @@ class BrregPersonCollector(BasePersonCollector):
                 )
 
                 discovered.attributes["role_status"][role] = role_status
+
+                appointment_record = {
+                    "role": role,
+                    "role_status": role_status,
+                    "appointed_on": None,
+                    "resigned_on": None,
+                    "source_registry": "Brønnøysundregistrene"
+                }
+                if appointment_record not in discovered.attributes["appointments"]:
+                    discovered.attributes["appointments"].append(
+                        appointment_record
+                    )
 
                 relationship_type = (
                     "HAS_ROLE_HOLDER"
