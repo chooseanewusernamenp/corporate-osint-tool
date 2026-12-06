@@ -50,6 +50,17 @@ class Investigation:
                 **incoming_role_status
             }
 
+        existing_appointments = existing.attributes.get("appointments", [])
+        incoming_appointments = incoming_attributes.pop("appointments", [])
+
+        if existing_appointments or incoming_appointments:
+            existing.attributes["appointments"] = (
+                existing_appointments + [
+                    item for item in incoming_appointments
+                    if item not in existing_appointments
+                ]
+            )
+
         existing.attributes.update(incoming_attributes)
 
         incoming_extensions = dict(entity.extensions)
