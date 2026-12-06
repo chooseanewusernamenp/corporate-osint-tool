@@ -31,15 +31,39 @@ class CompaniesHouseAppointmentsCollector(BaseCollector):
 
         url = f"{self.API_URL}/officers/{officer_id}/appointments"
 
+        appointments = []
+        start_index = 0
+        items_per_page = 100
+
         try:
-            response = requests.get(
-                url,
-                auth=(api_key, ""),
-                params={"items_per_page": 100, "start_index": 0},
-                timeout=20
-            )
-            response.raise_for_status()
-            data = response.json()
+            while True:
+                response = requests.get(
+                    url,
+                    auth=(api_key, ""),
+                    params={
+                        "items_per_page": items_per_page,
+                        "start_index": start_index
+                    },
+                    timeout=20
+                )
+                response.raise_for_status()
+                data = response.json()
+
+                page_items = data.get("items", [])
+                appointments.extend(page_items)
+
+                if not page_items:
+                    break
+
+                start_index += len(page_items)
+                total_results = data.get("total_results")
+
+                if total_results is not None:
+                    if start_index >= total_results:
+                        break
+                elif len(page_items) < items_per_page:
+                    break
+
         except requests.RequestException as exc:
             result.errors.append(
                 f"Companies House appointments request failed: {exc}"
@@ -53,7 +77,7 @@ class CompaniesHouseAppointmentsCollector(BaseCollector):
             confidence=1.0
         )
 
-        for appointment in data.get("items", []):
+        for appointment in appointments:
             company_number = appointment.get("appointed_to", {}).get(
                 "company_number"
             )
