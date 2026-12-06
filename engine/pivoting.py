@@ -23,6 +23,9 @@ class PivotingEngine:
                 OrganizationCollectorRouter(),
                 PersonCollectorRouter()
             ],
+            "Person": [
+                PersonCollectorRouter()
+            ],
             "Domain": [
                 DomainCollector(),
                 CertificateCollector()
