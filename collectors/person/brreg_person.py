@@ -177,7 +177,8 @@ class BrregPersonCollector(BasePersonCollector):
                 relationship = Relationship(
                     id=(
                         f"{relationship_type.lower()}:"
-                        f"{entity.id}:{entity_id}:{role}"
+                        f"{entity.id}:{entity_id}:{role}:"
+                    f"{'former' if avregistrert else 'current'}"
                     ),
                     source=entity.id,
                     target=entity_id,
