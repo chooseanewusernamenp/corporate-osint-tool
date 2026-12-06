@@ -157,7 +157,7 @@ class EmailSecurityCollector(BaseCollector):
         spf_values, spf_lookup, spf_error = self._lookup_txt(domain)
         spf_records = [
             value for value in spf_values
-            if value.split(";", 1)[0].strip().lower() == "v=spf1"
+            if value.strip().split(maxsplit=1)[0].lower() == "v=spf1"
         ]
 
         if spf_error:
