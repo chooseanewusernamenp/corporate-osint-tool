@@ -5,6 +5,7 @@ from core.investigation import Investigation
 
 from collectors.domain_collector import DomainCollector
 from collectors.certificate_collector import CertificateCollector
+from collectors.email_security_collector import EmailSecurityCollector
 
 from collectors.organization.organization_router import (
     OrganizationCollectorRouter
@@ -28,6 +29,7 @@ class PivotingEngine:
             ],
             "Domain": [
                 DomainCollector(),
+                EmailSecurityCollector(),
                 CertificateCollector()
             ]
         }
