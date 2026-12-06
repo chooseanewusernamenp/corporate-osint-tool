@@ -104,9 +104,15 @@ class CompaniesHousePersonCollector(BasePersonCollector):
             normalized_name = " ".join(name.casefold().split())
 
             officer_profile = (officer.get("links") or {}).get("self")
-            officer_id = (
-                officer_profile.rstrip("/").split("/")[-1]
+            officer_path = (
+                officer_profile.strip("/").split("/")
                 if officer_profile
+                else []
+            )
+            officer_id = (
+                officer_path[officer_path.index("officers") + 1]
+                if "officers" in officer_path
+                and len(officer_path) > officer_path.index("officers") + 1
                 else None
             )
 
