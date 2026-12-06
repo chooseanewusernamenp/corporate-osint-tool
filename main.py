@@ -276,19 +276,23 @@ for rel_type, count in sorted(relationship_counts.items()):
     print(f"{rel_type}: {count}")
 
 
-print("\n=== CORPORATE ROLE RELATIONSHIPS ===")
-
-for relationship in investigation.relationships.values():
-    if relationship.type in (
-        "HAS_ROLE_HOLDER",
-        "HAS_CORPORATE_ROLE_HOLDER"
-    ):
-        print(
-            f"{relationship.source} -> {relationship.target}\n"
-            f"Type: {relationship.type}\n"
-            f"Attributes: {relationship.attributes}\n"
-            f"{'-' * 50}"
-        )
+# Detailed corporate role relationships are kept in the investigation data.
+# The aggregate counts above are sufficient for console-level testing for now.
+# Uncomment this block later when detailed relationship inspection is needed.
+#
+# print("\n=== CORPORATE ROLE RELATIONSHIPS ===")
+#
+# for relationship in investigation.relationships.values():
+#     if relationship.type in (
+#         "HAS_ROLE_HOLDER",
+#         "HAS_CORPORATE_ROLE_HOLDER"
+#     ):
+#         print(
+#             f"{relationship.source} -> {relationship.target}\n"
+#             f"Type: {relationship.type}\n"
+#             f"Attributes: {relationship.attributes}\n"
+#             f"{'-' * 50}"
+#         )
 
 
 # ==========================================
