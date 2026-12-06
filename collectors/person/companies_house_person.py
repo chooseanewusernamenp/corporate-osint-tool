@@ -157,6 +157,13 @@ class CompaniesHousePersonCollector(BasePersonCollector):
                 },
                 "appointed_on": appointed_on,
                 "resigned_on": resigned_on,
+                "appointments": [{
+                    "role": role,
+                    "role_status": role_status,
+                    "appointed_on": appointed_on,
+                    "resigned_on": resigned_on,
+                    "source_registry": "Companies House"
+                }],
                 "source_registry": "Companies House"
             }
 
