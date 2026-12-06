@@ -214,16 +214,16 @@ print(
 # 9. DISPLAY RESULTS
 # ==========================================
 
-print("\n=== ENTITY DEPTH DETAILS ===")
+# print("\n=== ENTITY DEPTH DETAILS ===")
 
-for entity in sorted(
-    investigation.entities.values(),
-    key=lambda e: (e.depth, e.type, e.name)
-):
-    print(
-        f"[Depth {entity.depth}] "
-        f"{entity.type}: {entity.name}"
-    )
+# for entity in sorted(
+#     investigation.entities.values(),
+#     key=lambda e: (e.depth, e.type, e.name)
+# ):
+#     print(
+#         f"[Depth {entity.depth}] "
+#         f"{entity.type}: {entity.name}"
+#     )
 
 
 print("\n=== INVESTIGATION RESULTS ===")
