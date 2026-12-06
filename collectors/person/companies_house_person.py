@@ -103,6 +103,16 @@ class CompaniesHousePersonCollector(BasePersonCollector):
 
             normalized_name = " ".join(name.casefold().split())
 
+            officer_profile = (officer.get("links") or {}).get("self")
+            officer_id = (
+                officer_profile.rstrip("/").split("/")[-1]
+                if officer_profile
+                else None
+            )
+
+            # Companies House officer IDs are stable across appointments.
+            # Fall back to an organization-scoped ID if the registry omits one;
+            # matching people by name alone would merge unrelated individuals.
             entity_hash = hashlib.sha256(
                 f"{company_number}:{officer_type}:{normalized_name}".encode(
                     "utf-8"
@@ -114,7 +124,11 @@ class CompaniesHousePersonCollector(BasePersonCollector):
                 entity_id = f"org:gb:{entity_hash}"
             else:
                 entity_type = "Person"
-                entity_id = f"person:gb:{entity_hash}"
+                entity_id = (
+                    f"person:gb:{officer_id}"
+                    if officer_id
+                    else f"person:gb:{entity_hash}"
+                )
 
 
             appointed_on = officer.get("appointed_on")
@@ -139,6 +153,9 @@ class CompaniesHousePersonCollector(BasePersonCollector):
                 "resigned_on": resigned_on,
                 "source_registry": "Companies House"
             }
+
+            if officer_id:
+                attributes["officer_id"] = officer_id
 
             if entity_type == "Person":
                 attributes.update({
