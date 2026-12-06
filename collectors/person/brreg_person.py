@@ -125,7 +125,19 @@ class BrregPersonCollector(BasePersonCollector):
                     unique_value.encode("utf-8")
                 ).hexdigest()[:16]
 
-                entity_id = f"{prefix}:{entity_hash}"
+                if entity_type == "Organization":
+                    registered_number = organization_data.get(
+                        "organisasjonsnummer"
+                    )
+                    entity_id = (
+                        f"org:no:{registered_number}"
+                        if registered_number
+                        else f"{prefix}:{entity_hash}"
+                    )
+                else:
+                    # Brreg's public role response does not expose a stable
+                    # person identifier, so avoid cross-company name matching.
+                    entity_id = f"{prefix}:{entity_hash}"
  
 
                 if entity_id not in entities_by_id:
