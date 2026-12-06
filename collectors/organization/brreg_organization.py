@@ -106,6 +106,24 @@ class BrregOrganizationCollector(BaseCollector):
                 "registered_in_foretaksregisteret": data.get(
                     "registrertIForetaksregisteret"
                 ),
+                "registration_date_foretaksregisteret": data.get(
+                    "registreringsdatoForetaksregisteret"
+                ),
+                "registered_in_stiftelsesregisteret": data.get(
+                    "registrertIStiftelsesregisteret"
+                ),
+                "registered_in_frivillighetsregisteret": data.get(
+                    "registrertIFrivillighetsregisteret"
+                ),
+                "institutional_sector_code": data.get(
+                    "institusjonellSektorkode"
+                ),
+                "parent_organization_number": data.get("overordnetEnhet"),
+                "business_purpose": data.get("vedtektsfestetFormaal"),
+                "activity_description": data.get("aktivitet"),
+                "phone": data.get("telefon"),
+                "mobile": data.get("mobil"),
+                "email": data.get("epostadresse"),
                 "source_registry": "Brønnøysundregistrene"
             }
         })
