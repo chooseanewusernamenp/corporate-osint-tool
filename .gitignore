@@ -10,3 +10,5 @@ data/
 .pytest_cache/
 .idea/
 .vscode/
+
+code_bundle.txt
