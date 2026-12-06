@@ -116,16 +116,27 @@ class CompaniesHousePersonCollector(BasePersonCollector):
                 entity_type = "Person"
                 entity_id = f"person:gb:{entity_hash}"
 
+
+            appointed_on = officer.get("appointed_on")
+            resigned_on = officer.get("resigned_on")
+
+            role_status = (
+                "former"
+                if officer.get("resigned_on")
+                else "current"
+            )
+
+            appointed_on = officer.get("appointed_on")
+            resigned_on = officer.get("resigned_on")
+
             attributes = {
                 "country": "GB",
                 "roles": [role],
-                "appointed_on": officer.get("appointed_on"),
-                "resigned_on": officer.get("resigned_on"),
-                "officer_status": (
-                    "former"
-                    if officer.get("resigned_on")
-                    else "current"
-                ),
+                "role_status": {
+                    role: role_status
+                },
+                "appointed_on": appointed_on,
+                "resigned_on": resigned_on,
                 "source_registry": "Companies House"
             }
 
@@ -149,11 +160,27 @@ class CompaniesHousePersonCollector(BasePersonCollector):
 
             result.entities.append(discovered_entity)
 
+            relationship_type = (
+                "HAS_CORPORATE_ROLE_HOLDER"
+                if entity_type == "Organization"
+                else "HAS_ROLE_HOLDER"
+            )
+
             relationship = Relationship(
-                id=f"has_role:{entity.id}:{entity_id}:{role}",
+                id=(
+                    f"{relationship_type.lower()}:"
+                    f"{entity.id}:{entity_id}:{role}"
+                ),
                 source=entity.id,
                 target=entity_id,
-                type="HAS_OFFICER",
+                type=relationship_type,
+                attributes={
+                    "role": role,
+                    "role_status": role_status,
+                    "appointed_on": appointed_on,
+                    "resigned_on": resigned_on,
+                    "source_registry": "Companies House"
+                },
                 evidence=[evidence]
             )
 

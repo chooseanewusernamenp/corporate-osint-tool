@@ -126,15 +126,17 @@ class BrregPersonCollector(BasePersonCollector):
                 ).hexdigest()[:16]
 
                 entity_id = f"{prefix}:{entity_hash}"
-
-                is_former = item.get("avregistrert", False)
+ 
 
                 if entity_id not in entities_by_id:
 
                     attributes = {
                         "country": "NO",
                         "roles": [],
-                        "source_registry": "Brønnøysundregistrene"
+                        "role_status": {},
+                        "source_registry": "Brønnøysundregistrene",
+                        "appointed_on": None,
+                        "resigned_on": None
                     }
 
                     if entity_type == "Organization":
@@ -160,7 +162,12 @@ class BrregPersonCollector(BasePersonCollector):
                 if role not in discovered.attributes["roles"]:
                     discovered.attributes["roles"].append(role)
 
-                
+                role_status = (
+                    "former" if avregistrert else "current"
+                )
+
+                discovered.attributes["role_status"][role] = role_status
+
                 relationship_type = (
                     "HAS_ROLE_HOLDER"
                     if entity_type == "Person"
@@ -177,7 +184,9 @@ class BrregPersonCollector(BasePersonCollector):
                     type=relationship_type,
                     attributes={
                         "role": role,
-                        "role_status": "former" if avregistrert else "current",
+                        "role_status": role_status,
+                        "appointed_on": None,
+                        "resigned_on": None,
                         "source_registry": "Brønnøysundregistrene"
                     },
                     evidence=[evidence]
@@ -190,7 +199,7 @@ class BrregPersonCollector(BasePersonCollector):
                 discovered.attributes.setdefault(
                     "role_status", {}
                 )[role] = (
-                    "former" if is_former else "current"
+                    "former" if avregistrert else "current"
                 )
 
         result.entities.extend(entities_by_id.values())
