@@ -7,14 +7,12 @@ from collectors.organization.companies_house_organization import (
 from collectors.organization.brreg_organization import (
     BrregOrganizationCollector
 )
-from collectors.organization_collector import OrganizationCollector
 
 
 class OrganizationCollectorRouter(BaseCollector):
 
     def __init__(self):
         self.collectors = {
-            "FI": OrganizationCollector(),
             "GB": CompaniesHouseOrganizationCollector(),
             "NO": BrregOrganizationCollector()
         }

@@ -185,30 +185,6 @@ class BrregPersonCollector(BasePersonCollector):
 
                 result.relationships.append(relationship)
 
-                relationship_type = (
-                    "HAS_ROLE_HOLDER"
-                    if entity_type == "Person"
-                    else "HAS_CORPORATE_ROLE_HOLDER"
-                )
-
-                relationship = Relationship(
-                    id=(
-                        f"{relationship_type.lower()}:"
-                        f"{entity.id}:{entity_id}:{role}"
-                    ),
-                    source=entity.id,
-                    target=entity_id,
-                    type=relationship_type,
-                    attributes={
-                        "role": role,
-                        "role_status": "former" if avregistrert else "current",
-                        "source_registry": "Brønnøysundregistrene"
-                    },
-                    evidence=[evidence]
-                )
-
-                result.relationships.append(relationship)
-
 
                 # Preserve role registration status separately.
                 discovered.attributes.setdefault(
