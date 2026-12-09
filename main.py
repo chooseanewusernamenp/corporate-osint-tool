@@ -1,4 +1,6 @@
 
+from uuid import uuid4
+
 from core.entity import Entity
 from core.investigation import Investigation
 
@@ -144,7 +146,7 @@ target_name = (
 )
 
 investigation = Investigation(
-    id="investigation_001",
+    id=f"investigation_{uuid4().hex[:12]}",
     target=target_name
 )
 
@@ -194,6 +196,7 @@ if domain_name:
 
 print("\n========== STARTING COLLECTION ==========")
 
+investigation.status = "running"
 engine = PivotingEngine()
 investigation = engine.run(investigation)
 
@@ -298,6 +301,8 @@ for rel_type, count in sorted(relationship_counts.items()):
 # ==========================================
 # 10. SAVE INVESTIGATION
 # ==========================================
+
+investigation.status = "completed"
 
 storage = JSONStorage()
 storage.save(investigation)
