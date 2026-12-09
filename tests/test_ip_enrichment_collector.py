@@ -147,6 +147,24 @@ class IPEnrichmentCollectorTests(unittest.TestCase):
         self.assertTrue(any(item.source == "ipwho.is" for item in result.entities[0].evidence))
         self.assertFalse(result.errors)
 
+
+    @patch("collectors.ip_enrichment_collector.requests.get")
+    def test_stops_geolocation_lookups_after_rate_limit(self, mock_get):
+        import requests
+
+        response = Mock()
+        response.status_code = 429
+        error = requests.HTTPError("rate limited", response=response)
+        mock_get.side_effect = error
+
+        result = type("Result", (), {"warnings": []})()
+        self.collector._collect_geolocation("8.8.8.8", {}, [], result)
+        self.assertTrue(self.collector.geolocation_rate_limited)
+
+        mock_get.reset_mock()
+        self.collector._collect_geolocation("1.1.1.1", {}, [], result)
+        self.assertFalse(mock_get.called)
+
     @patch("collectors.ip_enrichment_collector.requests.get")
     def test_skips_external_enrichment_for_non_global_ip(self, mock_get):
         result = self.collector.collect(Entity(
