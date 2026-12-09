@@ -97,6 +97,67 @@ class IPEnrichmentCollectorTests(unittest.TestCase):
         self.assertEqual(len(enriched.evidence), 3)
         self.assertFalse(result.errors)
 
+
+    @patch("collectors.ip_enrichment_collector.requests.get")
+    def test_collects_approximate_ip_geolocation(self, mock_get):
+        rdap_response = Mock()
+        rdap_response.json.return_value = {"name": "EXAMPLE-NET"}
+        rdap_response.raise_for_status.return_value = None
+
+        geo_response = Mock()
+        geo_response.json.return_value = {
+            "success": True,
+            "continent": "Europe",
+            "country": "Poland",
+            "country_code": "PL",
+            "region": "Mazovia",
+            "city": "Warsaw",
+            "latitude": 52.2297,
+            "longitude": 21.0122,
+            "timezone": {"id": "Europe/Warsaw"},
+            "connection": {
+                "isp": "Example ISP",
+                "org": "Example Network",
+            },
+        }
+        geo_response.raise_for_status.return_value = None
+        mock_get.side_effect = [rdap_response, geo_response]
+
+        query = self.collector._cymru_query(
+            __import__("ipaddress").ip_address("8.8.4.4")
+        )
+        self.collector.resolver = FakeResolver(
+            txt_records={
+                query: ["15169 | 8.8.4.0/24 | US | arin | 2000-03-30"],
+            },
+        )
+
+        result = self.collector.collect(Entity(
+            id="ip:8.8.4.4",
+            type="IP",
+            name="8.8.4.4",
+            depth=1,
+        ))
+
+        details = result.entities[0].extensions["ip_enrichment"]
+        self.assertEqual(details["geo_country_code"], "PL")
+        self.assertEqual(details["geo_city"], "Warsaw")
+        self.assertEqual(details["geo_timezone"], "Europe/Warsaw")
+        self.assertIn("Approximate IP geolocation", details["geolocation_accuracy_note"])
+        self.assertTrue(any(item.source == "ipwho.is" for item in result.entities[0].evidence))
+        self.assertFalse(result.errors)
+
+    @patch("collectors.ip_enrichment_collector.requests.get")
+    def test_skips_external_enrichment_for_non_global_ip(self, mock_get):
+        result = self.collector.collect(Entity(
+            id="ip:192.168.1.1",
+            type="IP",
+            name="192.168.1.1",
+        ))
+        self.assertEqual(result.entities, [])
+        self.assertFalse(mock_get.called)
+        self.assertTrue(any("non-global" in item for item in result.warnings))
+
     def test_rejects_invalid_ip(self):
         result = self.collector.collect(Entity(
             id="ip:not-an-ip",
