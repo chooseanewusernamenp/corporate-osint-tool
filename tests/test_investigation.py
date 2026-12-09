@@ -62,6 +62,8 @@ class InvestigationTests(unittest.TestCase):
             attributes={
                 "country": "GB",
                 "status": "active",
+                "role_status": {"director": "current"},
+                "appointments": [{"role": "director", "role_status": "current"}],
                 "industry_codes": [{"code": "62020"}],
             },
             evidence=[first_evidence],
@@ -73,6 +75,8 @@ class InvestigationTests(unittest.TestCase):
             attributes={
                 "country": "GB",
                 "status": "dissolved",
+                "role_status": {"director": "former"},
+                "appointments": [{"role": "director", "role_status": "former"}],
                 "industry_codes": [{"code": "63110"}],
                 "website": "https://example.com",
             },
@@ -80,6 +84,8 @@ class InvestigationTests(unittest.TestCase):
         ))
 
         self.assertEqual(merged.attributes["status"], "active")
+        self.assertEqual(merged.attributes["role_status"]["director"], "mixed")
+        self.assertEqual(len(merged.attributes["appointments"]), 2)
         self.assertEqual(len(merged.attributes["industry_codes"]), 2)
         self.assertEqual(merged.attributes["website"], "https://example.com")
         self.assertEqual(len(merged.evidence), 2)
