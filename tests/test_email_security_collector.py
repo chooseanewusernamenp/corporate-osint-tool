@@ -73,6 +73,30 @@ class EmailSecurityCollectorTests(unittest.TestCase):
         self.assertEqual(len(result.relationships), 3)
         self.assertFalse(result.errors)
 
+    def test_ignores_empty_txt_records_when_checking_spf(self):
+        domain = "example.test"
+        self.collector.resolver = FakeResolver({
+            domain: [
+                "",
+                "google-site-verification=example",
+            ],
+        })
+
+        result = self.collector.collect(Entity(
+            id=f"domain:{domain}",
+            type="Domain",
+            name=domain,
+            depth=0,
+        ))
+
+        spf = next(
+            entity for entity in result.entities
+            if entity.attributes["purpose"] == "spf"
+        )
+
+        self.assertEqual(spf.attributes["status"], "not_found")
+        self.assertFalse(result.errors)
+
     def test_reports_multiple_spf_records(self):
         domain = "example.test"
         self.collector.resolver = FakeResolver({
