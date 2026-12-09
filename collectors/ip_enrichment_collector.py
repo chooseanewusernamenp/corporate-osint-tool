@@ -189,6 +189,12 @@ class IPEnrichmentCollector(BaseCollector):
             )
             return
 
+        if not isinstance(data, dict):
+            result.warnings.append(
+                f"IP geolocation service returned an unexpected response for {address}"
+            )
+            return
+
         if data.get("success") is not True:
             result.warnings.append(
                 f"IP geolocation unavailable for {address}: "
@@ -198,6 +204,10 @@ class IPEnrichmentCollector(BaseCollector):
 
         timezone_data = data.get("timezone") or {}
         connection = data.get("connection") or {}
+        if not isinstance(timezone_data, dict):
+            timezone_data = {}
+        if not isinstance(connection, dict):
+            connection = {}
         fields = {
             "geo_continent": data.get("continent"),
             "geo_country": data.get("country"),
