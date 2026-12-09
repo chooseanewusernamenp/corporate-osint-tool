@@ -3,7 +3,7 @@ from datetime import datetime, timezone
 
 from core.entity import Entity
 from core.relationship import Relationship
-from engine.normalization import Normalizer
+from core.normalizer import EntityNormalizer
 
 
 @dataclass
@@ -106,7 +106,7 @@ class Investigation:
             )
 
     def add_entity(self, entity: Entity):
-        Normalizer.normalize_entity(entity)
+        EntityNormalizer.normalize_entity(entity)
 
         if entity.id not in self.entities:
             self.entities[entity.id] = entity
