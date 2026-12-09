@@ -156,13 +156,14 @@ class Investigation:
             current_role_status = existing.attributes.setdefault(
                 "role_status", {}
             )
-            self._merge_mapping(
-                entity.id,
-                "attributes.role_status",
-                current_role_status,
-                incoming_role_status,
-                incoming_evidence,
-            )
+            for role, status in incoming_role_status.items():
+                previous_status = current_role_status.get(role)
+                if previous_status is None:
+                    current_role_status[role] = status
+                elif previous_status != status:
+                    # Different appointments can legitimately have different
+                    # statuses; appointment records retain the individual facts.
+                    current_role_status[role] = "mixed"
 
         self._merge_mapping(
             entity.id,
