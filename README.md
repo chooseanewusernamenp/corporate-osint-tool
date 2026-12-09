@@ -11,10 +11,11 @@ Automated corporate OSINT investigation pipeline.
 - Person and officer collection
 - Domain and DNS reconnaissance
 - Email security checks (SPF, DMARC and common DKIM selectors)
-- IP enrichment (RDAP network ownership, ASN, reverse DNS and hosting-provider hints)
+- IP enrichment (approximate geolocation, RDAP network ownership, ASN, network prefixes, reverse DNS and hosting-provider hints)
 - Certificate transparency collection
-- Entity normalization
-- Relationship mapping
+- Common entity normalization and deduplication
+- Conflict detection and preservation of alternative values
+- Relationship mapping and structural validation
 - Automated pivoting (maximum depth: 2)
 
 ## Technologies
@@ -56,3 +57,11 @@ python main.py
 ```
 
 The investigation is saved as a JSON file in `data/investigations/`.
+
+## External data sources and limitations
+
+IP geolocation is retrieved from [ipwho.is](https://ipwho.is/). Its free endpoint
+allows up to 1,000 lookups per day per client IP. City-level locations and
+coordinates are approximate and must not be interpreted as physical addresses.
+Registry, DNS, RDAP, ASN and certificate-transparency results depend on the
+availability and coverage of their external sources.
