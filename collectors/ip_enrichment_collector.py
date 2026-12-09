@@ -39,6 +39,7 @@ class IPEnrichmentCollector(BaseCollector):
         self.resolver = dns.resolver.Resolver()
         self.resolver.timeout = 3
         self.resolver.lifetime = 5
+        self.geolocation_rate_limited = False
 
     def collect(self, entity: Entity) -> CollectorResult:
         result = CollectorResult()
@@ -157,6 +158,9 @@ class IPEnrichmentCollector(BaseCollector):
 
     def _collect_geolocation(self, address, enrichment, evidence, result):
         """Collect approximate IP geolocation from ipwho.is."""
+        if self.geolocation_rate_limited:
+            return
+
         url = self.GEO_URL.format(address)
 
         try:
@@ -168,9 +172,16 @@ class IPEnrichmentCollector(BaseCollector):
             response.raise_for_status()
             data = response.json()
         except requests.RequestException as error:
-            result.warnings.append(
-                f"IP geolocation lookup failed for {address}: {error}"
-            )
+            if getattr(error.response, "status_code", None) == 429:
+                self.geolocation_rate_limited = True
+                result.warnings.append(
+                    "IP geolocation request limit reached; "
+                    "remaining geolocation lookups are skipped for this run"
+                )
+            else:
+                result.warnings.append(
+                    f"IP geolocation lookup failed for {address}: {error}"
+                )
             return
         except ValueError:
             result.warnings.append(
