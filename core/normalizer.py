@@ -1,53 +1,7 @@
-import ipaddress
 from typing import Any
 
 
 class EntityNormalizer:
-
-    @staticmethod
-    def normalize_entity(entity):
-        """Normalize common identifiers and attributes without changing entity IDs."""
-        if not isinstance(entity.name, str):
-            return entity
-
-        name = " ".join(entity.name.strip().split())
-
-        if entity.type == "Domain":
-            name = name.rstrip(".").lower()
-            try:
-                name = name.encode("idna").decode("ascii")
-            except UnicodeError:
-                # Keep the original value for later validation/reporting.
-                pass
-
-        elif entity.type == "IP":
-            try:
-                name = ipaddress.ip_address(name).compressed
-            except ValueError:
-                pass
-
-        entity.name = name
-
-        if "country" in entity.attributes and entity.attributes["country"]:
-            entity.attributes["country"] = str(
-                entity.attributes["country"]
-            ).strip().upper()
-
-        if "registration_number" in entity.attributes:
-            value = entity.attributes["registration_number"]
-            if value is not None:
-                entity.attributes["registration_number"] = str(value).strip().upper()
-
-        for key, value in list(entity.attributes.items()):
-            if "email" in key.lower() and isinstance(value, str):
-                entity.attributes[key] = value.strip().lower()
-            elif "email" in key.lower() and isinstance(value, list):
-                entity.attributes[key] = [
-                    item.strip().lower() if isinstance(item, str) else item
-                    for item in value
-                ]
-
-        return entity
 
     @staticmethod
     def normalize_organization(data: dict[str, Any]) -> dict[str, Any]:
