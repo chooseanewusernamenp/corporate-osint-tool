@@ -14,6 +14,8 @@ class IPEnrichmentCollector(BaseCollector):
 
     RDAP_URL = "https://rdap.org/ip/{}"
     RDAP_TIMEOUT = 10
+    GEO_URL = "https://ipwho.is/{}"
+    GEO_TIMEOUT = 10
     USER_AGENT = "CorporateOSINT/1.0"
 
     # These are labels, not proof that a particular IP is hosting a service.
@@ -56,7 +58,14 @@ class IPEnrichmentCollector(BaseCollector):
         enrichment = {}
         evidence = []
 
+        if not address.is_global:
+            result.warnings.append(
+                f"IP geolocation and registration lookups skipped for non-global address {address}"
+            )
+            return result
+
         self._collect_rdap(str(address), enrichment, evidence, result)
+        self._collect_geolocation(str(address), enrichment, evidence, result)
         self._collect_asn(address, enrichment, evidence, result)
         self._collect_ptr(address, enrichment, evidence, result)
 
@@ -143,6 +152,67 @@ class IPEnrichmentCollector(BaseCollector):
                 method="IP network registration lookup",
                 url=url,
                 confidence=0.95,
+            ))
+
+
+    def _collect_geolocation(self, address, enrichment, evidence, result):
+        """Collect approximate IP geolocation from ipwho.is."""
+        url = self.GEO_URL.format(address)
+
+        try:
+            response = requests.get(
+                url,
+                timeout=self.GEO_TIMEOUT,
+                headers={"User-Agent": self.USER_AGENT},
+            )
+            response.raise_for_status()
+            data = response.json()
+        except requests.RequestException as error:
+            result.warnings.append(
+                f"IP geolocation lookup failed for {address}: {error}"
+            )
+            return
+        except ValueError:
+            result.warnings.append(
+                f"IP geolocation service returned invalid JSON for {address}"
+            )
+            return
+
+        if data.get("success") is False:
+            result.warnings.append(
+                f"IP geolocation unavailable for {address}: "
+                f"{data.get('message') or 'service rejected the lookup'}"
+            )
+            return
+
+        timezone_data = data.get("timezone") or {}
+        connection = data.get("connection") or {}
+        fields = {
+            "geo_continent": data.get("continent"),
+            "geo_country": data.get("country"),
+            "geo_country_code": data.get("country_code"),
+            "geo_region": data.get("region"),
+            "geo_city": data.get("city"),
+            "geo_latitude": data.get("latitude"),
+            "geo_longitude": data.get("longitude"),
+            "geo_timezone": timezone_data.get("id"),
+            "geo_isp": connection.get("isp"),
+            "geo_organization": connection.get("org"),
+        }
+
+        for key, value in fields.items():
+            if value not in (None, "", []):
+                enrichment[key] = value
+
+        if any(value not in (None, "", []) for value in fields.values()):
+            enrichment["geolocation_accuracy_note"] = (
+                "Approximate IP geolocation; coordinates do not identify a physical address."
+            )
+            evidence.append(Evidence.create(
+                source="ipwho.is",
+                method="IP geolocation lookup",
+                url=url,
+                confidence=0.6,
             ))
 
     @staticmethod
