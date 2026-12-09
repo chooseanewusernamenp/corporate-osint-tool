@@ -27,7 +27,19 @@ Automated corporate OSINT investigation pipeline.
 python -m venv .venv
 ```
 
-Activate the virtual environment, then install dependencies:
+On Windows PowerShell, activate it with:
+
+```powershell
+.venv\\Scripts\\Activate.ps1
+```
+
+On macOS/Linux:
+
+```bash
+source .venv/bin/activate
+```
+
+Then install dependencies:
 
 ```bash
 pip install -r requirements.txt
