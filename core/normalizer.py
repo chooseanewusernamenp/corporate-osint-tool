@@ -1,8 +1,5 @@
 import ipaddress
-import re
 from typing import Any
-
-import idna
 
 
 class EntityNormalizer:
@@ -18,8 +15,8 @@ class EntityNormalizer:
         if entity.type == "Domain":
             name = name.rstrip(".").lower()
             try:
-                name = idna.encode(name).decode("ascii")
-            except idna.IDNAError:
+                name = name.encode("idna").decode("ascii")
+            except UnicodeError:
                 # Keep the original value for later validation/reporting.
                 pass
 
