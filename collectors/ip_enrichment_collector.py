@@ -137,7 +137,7 @@ class IPEnrichmentCollector(BaseCollector):
                 "Matched against the RDAP network owner or network name"
             )
 
-        if fields or owner:
+        if any(value not in (None, "", []) for value in fields.values()) or owner:
             evidence.append(Evidence.create(
                 source="RDAP",
                 method="IP network registration lookup",
