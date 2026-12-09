@@ -20,3 +20,27 @@ Automated corporate OSINT investigation pipeline.
 ## Technologies
 - Python
 - JSON
+
+## Installation
+
+```bash
+python -m venv .venv
+```
+
+Activate the virtual environment, then install dependencies:
+
+```bash
+pip install -r requirements.txt
+```
+
+For United Kingdom registry lookups, set the `COMPANIES_HOUSE_API_KEY`
+environment variable before running the application. Norway registry lookups
+use the public Brønnøysundregistrene API.
+
+## Run
+
+```bash
+python main.py
+```
+
+The investigation is saved as a JSON file in `data/investigations/`.
