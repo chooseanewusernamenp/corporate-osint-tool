@@ -135,9 +135,10 @@ class PivotingEngine:
                 # Process relationships.
                 for relationship in result.relationships:
 
-                    if relationship.id not in investigation.relationships:
-                        investigation.add_relationship(relationship)
+                    is_new = relationship.id not in investigation.relationships
+                    investigation.add_relationship(relationship)
 
+                    if is_new:
                         print(
                             f"[RELATIONSHIP] "
                             f"{relationship.source} "
