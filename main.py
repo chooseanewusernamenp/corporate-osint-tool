@@ -220,7 +220,7 @@ print(
 relationship_issues = investigation.validate_relationships()
 
 if relationship_issues:
-    print("\\n[WARNING] Relationship validation found issues:")
+    print("\n[WARNING] Relationship validation found issues:")
     for issue in relationship_issues:
         print(f"  - {issue}")
 else:
