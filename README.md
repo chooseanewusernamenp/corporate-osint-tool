@@ -30,7 +30,7 @@ python -m venv .venv
 On Windows PowerShell, activate it with:
 
 ```powershell
-.venv\\Scripts\\Activate.ps1
+.venv\Scripts\Activate.ps1
 ```
 
 On macOS/Linux:
