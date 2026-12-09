@@ -178,10 +178,10 @@ class IPEnrichmentCollector(BaseCollector):
             )
             return
 
-        if data.get("success") is False:
+        if data.get("success") is not True:
             result.warnings.append(
                 f"IP geolocation unavailable for {address}: "
-                f"{data.get('message') or 'service rejected the lookup'}"
+                f"{data.get('message') or 'unexpected response format'}"
             )
             return
 
