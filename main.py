@@ -214,6 +214,25 @@ print(
 )
 
 # ==========================================
+# 8.2 VALIDATE RELATIONSHIPS AND REPORT CONFLICTS
+# ==========================================
+
+relationship_issues = investigation.validate_relationships()
+
+if relationship_issues:
+    print("\\n[WARNING] Relationship validation found issues:")
+    for issue in relationship_issues:
+        print(f"  - {issue}")
+else:
+    print("[+] Relationship validation passed.")
+
+if investigation.conflicts:
+    print(
+        f"[INFO] Preserved data conflicts: "
+        f"{len(investigation.conflicts)}"
+    )
+
+# ==========================================
 # 9. DISPLAY RESULTS
 # ==========================================
 
