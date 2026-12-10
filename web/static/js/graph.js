@@ -14,18 +14,17 @@ function isCertificateOnlyDomain(entity) {
     return entity.type === "Domain" && Number(entity.depth || 0) > 0
         && (entity.evidence || []).some(item => String(item.source || "").toLowerCase() === "crt.sh");
 }
-function isPrimaryIp(entity, relationships, entityMap) {
-    const related = relationships.filter(rel => rel.source === entity.id || rel.target === entity.id);
-    if (related.length >= 2) return true;
-    return related.some(rel => {
-        const other = entityMap[rel.source === entity.id ? rel.target : rel.source];
-        return other && other.type === "Domain" && Number(other.depth || 0) <= 1;
-    });
-}
+
 export function prepareGraphData(investigation, filters) {
     const allEntities = Object.values(investigation.entities || {});
     const allRelationships = Object.values(investigation.relationships || {});
-    const entityMap = Object.fromEntries(allEntities.map(entity => [entity.id, entity]));
+    const ipScores = allEntities.filter(entity => entity.type === "IP").map(entity => ({
+        id: entity.id,
+        score: allRelationships.filter(rel => rel.source === entity.id || rel.target === entity.id).length,
+        depth: Number(entity.depth || 0),
+        name: String(entity.name || entity.id)
+    })).sort((a, b) => b.score - a.score || a.depth - b.depth || a.name.localeCompare(b.name));
+    const mainIpIds = new Set(ipScores.slice(0, 12).map(item => item.id));
     const maxDepth = filters.maxDepth === "all" ? Infinity : Number(filters.maxDepth);
     const query = String(filters.search || "").trim().toLowerCase();
     const allowedTypes = new Set(filters.entityTypes || []);
@@ -34,7 +33,7 @@ export function prepareGraphData(investigation, filters) {
         if (filters.entityTypes && !allowedTypes.has(entity.type)) return false;
         if (filters.hideCertificates && isCertificateOnlyDomain(entity)) return false;
         if (entity.type === "IP" && filters.ipMode === "hide") return false;
-        if (entity.type === "IP" && filters.ipMode === "main" && !isPrimaryIp(entity, allRelationships, entityMap)) return false;
+        if (entity.type === "IP" && filters.ipMode === "main" && !mainIpIds.has(entity.id)) return false;
         if (query && !String(entity.name || "").toLowerCase().includes(query)
             && !String(entity.id || "").toLowerCase().includes(query)) return false;
         return true;
@@ -129,7 +128,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
         const layoutCollection = cy.nodes().union(cy.edges(".layout-edge"));
         layoutCollection.layout({
             name: "breadthfirst",
-            roots: rootEntities.map(entity => "#" + CSS.escape(entity.id)).join(", "),
+            roots: cy.nodes().filter(node => rootIds.has(node.id())),
             directed: true, circle: false, grid: false, spacingFactor: 1.7,
             avoidOverlap: true, nodeDimensionsIncludeLabels: true, padding: 65,
             animate: "end", animationDuration: 450
