@@ -1,0 +1,27 @@
+{
+  "default_theme": "graphite",
+  "themes": {
+    "graphite": "/static/themes/graphite.css",
+    "paper": "/static/themes/paper.css"
+  },
+  "icons": {
+    "organization": "building-2",
+    "person": "user-round",
+    "domain": "globe",
+    "ip": "server",
+    "dnsrecord": "database",
+    "location": "map-pin",
+    "document": "file-text",
+    "product": "package"
+  },
+  "entity_colors": {
+    "Organization": "#82aeca",
+    "Person": "#d7a66e",
+    "Domain": "#83b59a",
+    "IP": "#d17d78",
+    "DNSRecord": "#b59acb",
+    "Location": "#77b7b0",
+    "Document": "#b39b82",
+    "Product": "#c5b16d"
+  }
+}
