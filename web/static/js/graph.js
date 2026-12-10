@@ -48,7 +48,7 @@ export function prepareGraphData(investigation, filters) {
 
 function makeIconData(type, color) {
     const icons = {
-        Organization: '<path d="M4 20V7l8-4 8 4v13M2 20h20M9 20v-5h6v5M8 9h.01M12 9h.01M16 9h.01"/>',
+        Organization: "/static/icons/star.png",
         Person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 21c.5-4 3-6 7-6s6.5 2 7 6"/>',
         Domain: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
         IP: '<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/>',
@@ -57,7 +57,14 @@ function makeIconData(type, color) {
         Document: '<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/>',
         Product: '<path d="m12 3 9 5-9 5-9-5 9-5ZM3 8v9l9 5 9-5V8M12 13v9"/>'
     };
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (icons[type] || icons.Document) + '</svg>';
+    const icon = icons[type] || icons.Document;
+
+    // Image paths are used directly; inline SVG paths are wrapped and encoded.
+    if (icon.startsWith("/") || /^https?:\\/\\//i.test(icon)) {
+        return icon;
+    }
+
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + icon + '</svg>';
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 
