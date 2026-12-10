@@ -84,6 +84,11 @@
                     </form>
                     <div id="candidate-picker" class="candidate-picker" hidden></div>
                     <div id="launch-status" class="launch-status" role="status"></div>
+                    <div id="progress-panel" class="progress-panel" hidden>
+                        <div class="progress-heading"><span id="progress-label">Preparing investigation…</span><span id="progress-counts">0 NODES · 0 EDGES</span></div>
+                        <div class="progress-track"><span class="progress-bar"></span></div>
+                        <div class="progress-footer"><span id="progress-detail">Waiting for collector</span><button id="cancel-investigation" class="cancel-button" type="button">STOP INVESTIGATION</button></div>
+                    </div>
                 </section>
 
                 <div class="metrics-row">
@@ -106,6 +111,10 @@
                             </div>
                         </div>
                         <div class="graph-toolbar">
+                        <div class="graph-mode-switch" role="group" aria-label="Graph layout">
+                            <button id="graph-mode-types" type="button">BY TYPE</button>
+                            <button id="graph-mode-relationships" class="active" type="button">BY CONNECTIONS</button>
+                        </div>
                             <label class="search-box"><i data-lucide="search"></i><input id="entity-search" type="search" placeholder="Find an entity…"></label>
                             <details class="type-filter"><summary><i data-lucide="sliders-horizontal"></i> TYPES</summary><div id="type-filter-options" class="type-filter-options"></div></details>
                             <label class="toggle-control"><input id="hide-certificates" type="checkbox" checked><span class="toggle-track"></span><span>Hide CT results</span></label>
