@@ -66,6 +66,13 @@ h1 { font-size: clamp(20px, 2vw, 26px); letter-spacing: -.04em; margin: 0; font-
 .search-box svg { width: 13px; height: 13px; flex: 0 0 auto; }
 .search-box input { min-width: 0; width: 100%; color: var(--text); border: 0; outline: 0; background: transparent; font-size: 10px; }
 .search-box input::placeholder { color: var(--muted); }
+.type-filter { position: relative; }
+.type-filter summary { list-style: none; display: flex; align-items: center; gap: 5px; cursor: pointer; color: var(--text-secondary); font-size: 9px; white-space: nowrap; }
+.type-filter summary::-webkit-details-marker { display: none; }
+.type-filter summary svg { width: 13px; height: 13px; }
+.type-filter-options { position: absolute; z-index: 20; top: 24px; left: 0; min-width: 150px; max-height: 240px; overflow: auto; padding: 8px; border: 1px solid var(--border-strong); border-radius: 6px; background: var(--panel-raised); box-shadow: 0 8px 24px #0003; }
+.type-filter-options label { display: flex; align-items: center; gap: 7px; padding: 5px; color: var(--text-secondary); font-size: 10px; cursor: pointer; }
+.type-filter-options input { accent-color: var(--accent); }
 .toggle-control { display: flex; align-items: center; gap: 7px; color: var(--text-secondary); font-size: 10px; white-space: nowrap; cursor: pointer; }
 .toggle-control input { position: absolute; opacity: 0; }
 .toggle-track { width: 25px; height: 14px; border-radius: 12px; background: var(--border-strong); position: relative; transition: .15s; }
