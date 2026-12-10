@@ -1,6 +1,6 @@
-﻿# Corporate OSINT Tool
+# Corporate OSINT Tool
 
-Automated corporate OSINT investigation pipeline.
+Automated corporate OSINT investigation pipeline with an interactive graph interface.
 
 ## Supported jurisdictions
 - United Kingdom (GB)
@@ -17,10 +17,14 @@ Automated corporate OSINT investigation pipeline.
 - Conflict detection and preservation of alternative values
 - Relationship mapping and structural validation
 - Automated pivoting (maximum depth: 2)
+- Interactive graph visualization with entity and relationship filters
+- Entity details, evidence records and preserved data conflicts
 
 ## Technologies
 - Python
 - JSON
+- Streamlit
+- PyVis (vis.js)
 
 ## Installation
 
@@ -47,16 +51,29 @@ pip install -r requirements.txt
 ```
 
 For United Kingdom registry lookups, set the `COMPANIES_HOUSE_API_KEY`
-environment variable before running the application. Norway registry lookups
-use the public Brønnøysundregistrene API.
+environment variable before running the collection pipeline. Norway registry
+lookups use the public Brønnøysundregistrene API.
 
-## Run
+## Run data collection
 
 ```bash
 python main.py
 ```
 
 The investigation is saved as a JSON file in `data/investigations/`.
+
+## Run the visualization interface
+
+After at least one investigation has been saved:
+
+```bash
+streamlit run app.py
+```
+
+The interface loads saved JSON investigations. It provides an interactive
+entity graph, filters by entity type, relationship type and investigation
+depth, an option to hide Certificate Transparency results, and panels for
+entity attributes, evidence, relationships and data conflicts.
 
 ## External data sources and limitations
 
