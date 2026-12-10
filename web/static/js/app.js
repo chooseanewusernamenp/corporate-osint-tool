@@ -1,4 +1,4 @@
-import { prepareGraphData, renderGraph, fitGraph, zoomGraph } from "./graph.js?v=20261210-2";
+import { prepareGraphData, renderGraph, fitGraph, zoomGraph } from "./graph.js?v=20261210-3";
 
 const state = {
     investigations: [],
@@ -6,7 +6,6 @@ const state = {
     themeConfig: null,
     selectedEntityId: null,
     graph: null,
-    graphMode: "relationships",
     runningInvestigationId: null,
     pollingInvestigationId: null
 };
@@ -190,7 +189,7 @@ function renderInvestigation() {
 function renderTypeFilters(entities, selectedTypes = null) {
     const types = [...new Set(entities.map(entity => entity.type))].sort();
     $("type-filter-options").innerHTML = types.map(type => `
-        <label><input type="checkbox" value="${escapeHtml(type)}" ${selectedTypes === null || selectedTypes.has(type) ? "checked" : ""}><span>${escapeHtml(type)}</span></label>
+        <label><input type="checkbox" value="${escapeHtml(type)}" ${(selectedTypes === null ? type !== "DNSRecord" : selectedTypes.has(type)) ? "checked" : ""}><span>${escapeHtml(type)}</span></label>
     `).join("");
     $("type-filter-options").querySelectorAll("input").forEach(input =>
         input.addEventListener("change", renderFilteredGraph)
@@ -220,11 +219,9 @@ function renderFilteredGraph() {
     if (!state.current) return;
     const filtered = prepareGraphData(state.current, getFilters());
     const colors = state.themeConfig?.entity_colors || fallbackColors;
-    state.graph = renderGraph($("graph-canvas"), filtered.entities, filtered.relationships, colors, renderInspector, state.graphMode, state.current.target || "");
-    updateGraphSubtitle(filtered.entities, filtered.relationships);
-    $("visible-count").textContent = state.graphMode === "types"
-        ? `${filtered.entities.length} ENTITIES · ${new Set(filtered.entities.map(entity => entity.type)).size} TYPES`
-        : `${filtered.entities.length} NODES · ${filtered.relationships.length} EDGES`;
+    state.graph = renderGraph($("graph-canvas"), filtered.entities, filtered.relationships, colors, renderInspector);
+    $("graph-subtitle").textContent = `${filtered.entities.length.toLocaleString()} entities connected by ${filtered.relationships.length.toLocaleString()} relationships`;
+    $("visible-count").textContent = `${filtered.entities.length} NODES · ${filtered.relationships.length} EDGES`;
     renderLegend(filtered.entities);
     if (state.selectedEntityId && filtered.entities.some(entity => entity.id === state.selectedEntityId)) {
         renderInspector(state.selectedEntityId);
@@ -233,14 +230,6 @@ function renderFilteredGraph() {
         renderInspector(null);
     }
     refreshIcons();
-}
-
-function setGraphMode(mode) {
-    state.graphMode = mode;
-    $("graph-mode-types").classList.toggle("active", mode === "types");
-    $("graph-mode-relationships").classList.toggle("active", mode === "relationships");
-    $("graph-title").textContent = mode === "types" ? "GRAPH BY ENTITY TYPE" : "GRAPH BY CONNECTIONS";
-    renderFilteredGraph();
 }
 
 function renderLegend(entities) {
@@ -415,7 +404,7 @@ function renderLiveUpdate(data) {
         const selectedTypes = currentTypeInputs.length
             ? new Set(currentTypeInputs.filter(input => input.checked).map(input => input.value))
             : null;
-        if (selectedTypes) liveTypes.forEach(type => { if (!currentTypes.includes(type)) selectedTypes.add(type); });
+        if (selectedTypes) liveTypes.forEach(type => { if (!currentTypes.includes(type) && type !== "DNSRecord") selectedTypes.add(type); });
         renderTypeFilters(liveEntities, selectedTypes);
     }
 
