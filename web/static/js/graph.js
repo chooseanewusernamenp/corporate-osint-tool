@@ -3,11 +3,6 @@ const DEFAULT_COLORS = {
     IP: "#6e98b9", DNSRecord: "#5d457b", Location: "#b8b96a",
     Document: "#b39b82", Product: "#c5b16d"
 };
-const NODE_SHAPES = {
-    Organization: "round-rectangle", Person: "ellipse", Domain: "diamond",
-    IP: "ellipse", DNSRecord: "rectangle", Location: "star",
-    Document: "cut-rectangle", Product: "triangle"
-};
 let cy = null;
 
 function isCertificateOnlyDomain(entity) {
@@ -112,7 +107,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "width": "data(size)", "height": "data(size)",
                 "shape": "ellipse", "background-color": "transparent",
                 "background-opacity": 0, "background-image": "data(icon)",
-                "background-fit": "contain", "background-width": "50%", "background-height": "50%",
+                "background-fit": "contain", "background-width": "64%", "background-height": "64%",
                 "border-width": 1.5, "border-color": "data(color)",
                 "label": "data(label)", "color": textColor,
                 "font-family": "Manrope, sans-serif", "font-size": 9, "font-weight": 600,
