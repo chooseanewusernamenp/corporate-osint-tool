@@ -1,6 +1,5 @@
 import dns.resolver
 import dns.exception
-import dns.resolver
 import hashlib
 
 from core.entity import Entity

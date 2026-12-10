@@ -18,6 +18,7 @@ class Normalizer:
     def normalize_email(value: str) -> str:
         return value.strip().lower()
 
+
     @staticmethod
     def make_id(entity_type: str, value: str) -> str:
 
