@@ -1,1 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24"><title>handbag-sharp</title><g fill="currentColor"><path d="M7 4h2v7H7zm2-2h6v2H9zm6 2h2v7h-2z"/><path d="M1 7h22v2H1zm20 2h2v11h-2zM3 9H1v11h2zM1 20h22v2H1z"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#607b8b" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+  <title>Organization</title>
+  <path d="M3 21h18M5 21V7l7-4 7 4v14"/>
+  <path d="M9 21v-6h6v6M9 9h.01M15 9h.01"/>
+</svg>
