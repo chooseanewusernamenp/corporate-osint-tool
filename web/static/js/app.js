@@ -31,8 +31,7 @@ function escapeHtml(value) {
 
 function formatValue(value) {
     if (value === null || value === undefined || value === "") return "Not provided";
-    if (Array.isArray(value)) return value;
-    if (typeof value === "object") return value;
+    if (typeof value === "object") return JSON.stringify(value, null, 2);
     return String(value);
 }
 
