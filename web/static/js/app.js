@@ -5,7 +5,9 @@ const state = {
     current: null,
     themeConfig: null,
     selectedEntityId: null,
-    graph: null
+    graph: null,
+    graphMode: "relationships",
+    runningInvestigationId: null
 };
 
 const $ = id => document.getElementById(id);
@@ -142,6 +144,7 @@ function renderInvestigation() {
     $("relationship-total").textContent = relationships.length.toLocaleString();
     $("conflict-total").textContent = (investigation.conflicts || []).length.toLocaleString();
     $("investigation-status").innerHTML = `<span class="status-dot"></span> ${escapeHtml(String(investigation.status || "UNKNOWN").toUpperCase())}`;
+    updateProgress(investigation);
     $("graph-subtitle").textContent = `${entities.length.toLocaleString()} entities connected by ${relationships.length.toLocaleString()} relationships`;
 
     const maxDepth = Math.max(0, ...entities.map(entity => Number(entity.depth || 0)));
@@ -179,7 +182,7 @@ function renderFilteredGraph() {
     if (!state.current) return;
     const filtered = prepareGraphData(state.current, getFilters());
     const colors = state.themeConfig?.entity_colors || fallbackColors;
-    state.graph = renderGraph($("graph-canvas"), filtered.entities, filtered.relationships, colors, renderInspector);
+    state.graph = renderGraph($("graph-canvas"), filtered.entities, filtered.relationships, colors, renderInspector, state.graphMode);
     $("visible-count").textContent = `${filtered.entities.length} NODES · ${filtered.relationships.length} EDGES`;
     renderLegend(filtered.entities);
     if (state.selectedEntityId && filtered.entities.some(entity => entity.id === state.selectedEntityId)) {
@@ -189,6 +192,13 @@ function renderFilteredGraph() {
         renderInspector(null);
     }
     refreshIcons();
+}
+
+function setGraphMode(mode) {
+    state.graphMode = mode;
+    $("graph-mode-types").classList.toggle("active", mode === "types");
+    $("graph-mode-relationships").classList.toggle("active", mode === "relationships");
+    renderFilteredGraph();
 }
 
 function renderLegend(entities) {
@@ -263,6 +273,9 @@ $("fit-button").addEventListener("click", fitGraph);
 $("zoom-in-button").addEventListener("click", () => zoomGraph(1.2));
 $("zoom-out-button").addEventListener("click", () => zoomGraph(0.82));
 $("theme-button").addEventListener("click", cycleTheme);
+$("graph-mode-types").addEventListener("click", () => setGraphMode("types"));
+$("graph-mode-relationships").addEventListener("click", () => setGraphMode("relationships"));
+$("cancel-investigation").addEventListener("click", cancelInvestigation);
 $("hide-certificates").addEventListener("change", renderFilteredGraph);
 $("depth-filter").addEventListener("change", renderFilteredGraph);
 $("entity-search").addEventListener("input", renderFilteredGraph);
@@ -287,7 +300,7 @@ async function submitInvestigation(payload) {
             $("candidate-picker").hidden = false;
             $("candidate-picker").innerHTML = '<strong>Several organizations matched. Select the target:</strong>' +
                 result.candidates.map((candidate,index) => `
-                    <label class="candidate-option"><input type="checkbox" value="${index}" checked>
+                    <label class="candidate-option"><input type="checkbox" value="${index}">
                     <span><b>${escapeHtml(candidate.name)}</b><br>${escapeHtml(candidate.country)} · ${escapeHtml(candidate.registration_number)} · ${escapeHtml(candidate.status || "Status unavailable")}<br><small>${escapeHtml(candidate.address || "")}</small></span></label>
                 `).join("") +
                 '<button class="launch-button" id="confirm-candidates" type="button">CONTINUE WITH SELECTED</button>';
@@ -305,6 +318,7 @@ async function submitInvestigation(payload) {
         status.textContent = result.warnings?.join(" · ") || "Collection started. The investigation will appear below.";
         await loadInvestigations();
         if (result.investigation_id) {
+            state.runningInvestigationId = result.investigation_id;
             await selectInvestigation(result.investigation_id);
             pollInvestigation(result.investigation_id);
         }
@@ -315,20 +329,69 @@ async function submitInvestigation(payload) {
     }
 }
 
+function updateProgress(investigation) {
+    const active = investigation.status === "running";
+    $("progress-panel").hidden = !active;
+    if (!active) return;
+    const progress = investigation.progress || {};
+    $("progress-label").textContent = progress.phase === "starting" ? "Preparing investigation…" : "Collection in progress";
+    $("progress-detail").textContent = progress.current || "Waiting for collector";
+    const entityCount = progress.entities ?? Object.keys(investigation.entities || {}).length;
+    const relationshipCount = progress.relationships ?? Object.keys(investigation.relationships || {}).length;
+    $("progress-counts").textContent = `${entityCount.toLocaleString()} NODES · ${relationshipCount.toLocaleString()} EDGES`;
+    $("cancel-investigation").disabled = !state.runningInvestigationId;
+}
+
+async function cancelInvestigation() {
+    const id = state.runningInvestigationId;
+    if (!id) return;
+    const button = $("cancel-investigation");
+    button.disabled = true;
+    $("progress-detail").textContent = "Cancellation requested. Waiting for the current collector to finish…";
+    try {
+        const response = await fetch(`/api/investigations/${encodeURIComponent(id)}/cancel`, { method: "POST" });
+        if (!response.ok) throw new Error(`Request failed (${response.status})`);
+    } catch (error) {
+        $("progress-detail").textContent = `Could not request cancellation: ${error.message}`;
+        button.disabled = false;
+    }
+}
+
+function renderLiveUpdate(data) {
+    state.current = data;
+    $("entity-total").textContent = Object.keys(data.entities || {}).length.toLocaleString();
+    $("relationship-total").textContent = Object.keys(data.relationships || {}).length.toLocaleString();
+    $("conflict-total").textContent = (data.conflicts || []).length.toLocaleString();
+    $("investigation-status").innerHTML = `<span class="status-dot"></span> ${escapeHtml(String(data.status || "UNKNOWN").toUpperCase())}`;
+    $("graph-subtitle").textContent = `${Object.keys(data.entities || {}).length.toLocaleString()} entities connected by ${Object.keys(data.relationships || {}).length.toLocaleString()} relationships`;
+    updateProgress(data);
+    renderFilteredGraph();
+    renderConflicts();
+}
+
 async function pollInvestigation(id) {
+    state.runningInvestigationId = id;
     const poll = async () => {
         try {
             const data = await requestJson(`/api/investigations/${encodeURIComponent(id)}`);
-            state.current = data;
-            renderInvestigation();
-            if (data.status === "running") setTimeout(poll, 1800);
+            renderLiveUpdate(data);
+            if (data.status === "running") setTimeout(poll, 1200);
             else {
-                $("launch-status").textContent = data.status === "completed" ? "Investigation completed and saved." : "Investigation finished with errors. Inspect the saved result.";
+                state.runningInvestigationId = null;
+                $("progress-panel").hidden = true;
+                $("launch-status").textContent = data.status === "completed"
+                    ? "Investigation completed and saved."
+                    : data.status === "cancelled"
+                        ? "Investigation stopped. Partial results were saved."
+                        : "Investigation finished with errors. Inspect the saved result.";
                 await loadInvestigations();
             }
-        } catch (error) { $("launch-status").textContent = error.message; }
+        } catch (error) {
+            $("launch-status").textContent = error.message;
+            setTimeout(poll, 1800);
+        }
     };
-    setTimeout(poll, 1000);
+    setTimeout(poll, 800);
 }
 
 $("investigation-form").addEventListener("submit", event => {
