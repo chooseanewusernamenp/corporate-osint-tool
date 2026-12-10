@@ -53,6 +53,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
         container.innerHTML = '<div class="graph-placeholder"><span>No entities match the current filters.</span></div>';
         return null;
     }
+
     const palette = { ...DEFAULT_COLORS, ...colors };
     const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text").trim() || "#e5ebef";
     const grouped = mode === "types";
@@ -60,64 +61,113 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
     const minDepth = Math.min(...entities.map(entity => Number(entity.depth || 0)));
     const rootEntities = roots.length ? roots : entities.filter(entity => Number(entity.depth || 0) === minDepth);
     const rootIds = new Set(rootEntities.map(entity => entity.id));
-    const typeNames = [...new Set(entities.filter(entity => !rootIds.has(entity.id)).map(entity => entity.type))].sort();
+    const groupedEntities = entities.filter(entity => !rootIds.has(entity.id));
+    const typeNames = [...new Set(groupedEntities.map(entity => entity.type))].sort();
+    const entitiesByType = Object.fromEntries(typeNames.map(type => [
+        type,
+        groupedEntities.filter(entity => entity.type === type)
+            .sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)))
+    ]));
 
-    const nodeElements = entities.map(entity => ({ data: {
-        id: entity.id, label: entity.name || entity.id, entityType: entity.type,
-        depth: entity.depth || 0, color: palette[entity.type] || "#89949d",
-        shape: NODE_SHAPES[entity.type] || "ellipse",
-        size: entity.type === "Organization" ? 38 : entity.type === "IP" ? 15 : entity.type === "DNSRecord" ? 17 : Number(entity.depth || 0) === 0 ? 34 : 25
-    }}));
-    const realEdges = relationships.map(rel => ({ data: {
-        id: rel.id, source: rel.source, target: rel.target, label: rel.type || ""
-    }}));
-    const typeNodes = grouped ? typeNames.map(type => ({ data: {
-        id: "__type_branch__" + type, label: type.toUpperCase(), isTypeBranch: true,
-        color: palette[type] || "#89949d", entityType: type
-    }})) : [];
-    const layoutEdges = [];
+    // In type mode, assign explicit coordinates. A preset layout avoids the
+    // unpredictable overlap and edge-driven positioning of force layouts.
+    const positions = new Map();
     if (grouped) {
-        typeNames.forEach(type => {
-            const typeId = "__type_branch__" + type;
-            rootEntities.forEach(root => layoutEdges.push({ data: {
-                id: "__layout_root_" + encodeURIComponent(root.id) + "_" + type,
-                source: root.id, target: typeId
-            }, classes: "layout-edge" }));
-            entities.filter(entity => !rootIds.has(entity.id) && entity.type === type).forEach(entity => {
-                layoutEdges.push({ data: {
-                    id: "__layout_type_" + type + "_" + encodeURIComponent(entity.id),
-                    source: typeId, target: entity.id
-                }, classes: "layout-edge" });
+        const columnGap = 290;
+        const centerOffset = (typeNames.length - 1) * columnGap / 2;
+        const rootGap = 230;
+        rootEntities.forEach((root, index) => {
+            positions.set(root.id, {
+                x: (index - (rootEntities.length - 1) / 2) * rootGap,
+                y: 35
+            });
+        });
+        typeNames.forEach((type, index) => {
+            const x = index * columnGap - centerOffset;
+            positions.set("__type_branch__" + type, { x, y: 165 });
+            entitiesByType[type].forEach((entity, entityIndex) => {
+                positions.set(entity.id, { x, y: 285 + entityIndex * 105 });
             });
         });
     }
 
+    const nodeElements = entities.map(entity => ({
+        data: {
+            id: entity.id, label: entity.name || entity.id, entityType: entity.type,
+            depth: entity.depth || 0, color: palette[entity.type] || "#89949d",
+            shape: NODE_SHAPES[entity.type] || "ellipse",
+            size: entity.type === "Organization" ? 40 : entity.type === "IP" ? 15 : entity.type === "DNSRecord" ? 17 : Number(entity.depth || 0) === 0 ? 36 : 27
+        },
+        ...(grouped ? { position: positions.get(entity.id) } : {})
+    }));
+
+    const typeNodes = grouped ? typeNames.map(type => ({
+        data: {
+            id: "__type_branch__" + type, label: type.toUpperCase(), isTypeBranch: true,
+            color: palette[type] || "#89949d", entityType: type
+        },
+        position: positions.get("__type_branch__" + type)
+    })) : [];
+
+    const hierarchyEdges = [];
+    if (grouped) {
+        typeNames.forEach(type => {
+            const typeId = "__type_branch__" + type;
+            rootEntities.forEach(root => hierarchyEdges.push({
+                data: {
+                    id: "__hierarchy_root_" + encodeURIComponent(root.id) + "_" + type,
+                    source: root.id, target: typeId
+                },
+                classes: "hierarchy-edge"
+            }));
+            entitiesByType[type].forEach(entity => hierarchyEdges.push({
+                data: {
+                    id: "__hierarchy_type_" + type + "_" + encodeURIComponent(entity.id),
+                    source: typeId, target: entity.id
+                },
+                classes: "hierarchy-edge"
+            }));
+        });
+    }
+
+    // The type view intentionally excludes real relationships. They belong
+    // in the connection view; drawing both sets creates the visual hairball.
+    const realEdges = grouped ? [] : relationships.map(rel => ({
+        data: { id: rel.id, source: rel.source, target: rel.target, label: rel.type || "" }
+    }));
+
     cy = window.cytoscape({
-        container, elements: [...nodeElements, ...typeNodes, ...realEdges, ...layoutEdges],
-        minZoom: 0.035, maxZoom: 3, wheelSensitivity: 0.18,
+        container,
+        elements: [...nodeElements, ...typeNodes, ...realEdges, ...hierarchyEdges],
+        minZoom: 0.025, maxZoom: 3, wheelSensitivity: 0.16,
         style: [
             { selector: "node", style: {
-                "background-color": "data(color)", "background-opacity": 0.16,
-                "border-color": "data(color)", "border-width": 1.4,
+                "background-color": "data(color)", "background-opacity": 0.17,
+                "border-color": "data(color)", "border-width": 1.5,
                 "label": "data(label)", "color": textColor,
                 "font-family": "Manrope, sans-serif", "font-size": 10, "font-weight": 600,
-                "text-wrap": "wrap", "text-max-width": 125, "text-valign": "bottom", "text-margin-y": 7,
+                "text-wrap": "wrap", "text-max-width": 180,
+                "text-valign": "bottom", "text-halign": "center", "text-margin-y": 8,
                 "width": "data(size)", "height": "data(size)", "shape": "data(shape)"
             }},
             { selector: 'node[entityType = "IP"]', style: { "label": "", "border-width": 1, "background-opacity": 0.3 } },
             { selector: 'node[entityType = "DNSRecord"]', style: { "label": "", "border-width": 1, "background-opacity": 0.22 } },
             { selector: "node[isTypeBranch]", style: {
-                "shape": "round-rectangle", "width": 112, "height": 34,
-                "background-color": "data(color)", "background-opacity": 0.13,
-                "border-color": "data(color)", "border-width": 1.2,
+                "shape": "round-rectangle", "width": 150, "height": 42,
+                "background-color": "data(color)", "background-opacity": 0.15,
+                "border-color": "data(color)", "border-width": 1.4,
                 "label": "data(label)", "font-size": 10, "font-weight": 800,
                 "text-valign": "center", "text-halign": "center", "text-margin-y": 0
             }},
-            { selector: ".layout-edge", style: { "display": "none" } },
+            { selector: ".hierarchy-edge", style: {
+                "width": 1.5, "line-color": "#748593", "target-arrow-color": "#748593",
+                "target-arrow-shape": "triangle", "arrow-scale": 0.7,
+                "curve-style": "straight", "opacity": 0.7
+            }},
             { selector: "edge", style: {
                 "width": 1, "line-color": "#657482", "target-arrow-color": "#8293a0",
                 "target-arrow-shape": "triangle", "curve-style": "bezier",
-                "arrow-scale": 0.65, "opacity": 0.58
+                "arrow-scale": 0.6, "opacity": 0.42
             }},
             { selector: "edge:selected", style: { "line-color": "#d0dbe2", "target-arrow-color": "#d0dbe2", "width": 2 } },
             { selector: "node:selected", style: { "border-width": 3, "background-opacity": 0.5 } }
@@ -125,22 +175,16 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
     });
 
     if (grouped) {
-        const layoutCollection = cy.nodes().union(cy.edges(".layout-edge"));
-        layoutCollection.layout({
-            name: "breadthfirst",
-            roots: cy.nodes().filter(node => rootIds.has(node.id())),
-            directed: true, circle: false, grid: false, spacingFactor: 1.7,
-            avoidOverlap: true, nodeDimensionsIncludeLabels: true, padding: 65,
-            animate: "end", animationDuration: 450
-        }).run();
-        cy.edges(".layout-edge").remove();
+        cy.layout({ name: "preset", fit: true, padding: 85, animate: "end", animationDuration: 350 }).run();
     } else {
         cy.layout({
-            name: "cose", animate: "end", animationDuration: 450,
-            nodeRepulsion: 14500, idealEdgeLength: 165, edgeElasticity: 80,
-            gravity: 0.12, numIter: 500, padding: 60
+            name: "cose", animate: "end", animationDuration: 500,
+            nodeRepulsion: 28000, idealEdgeLength: 210, edgeElasticity: 70,
+            nodeOverlap: 45, componentSpacing: 180, gravity: 0.05,
+            numIter: 1000, padding: 85, nodeDimensionsIncludeLabels: true
         }).run();
     }
+
     cy.on("tap", "node", event => {
         if (event.target.data("isTypeBranch")) return;
         onSelect(event.target.id());
