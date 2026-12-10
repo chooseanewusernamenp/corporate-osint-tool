@@ -1,24 +1,45 @@
 import json
 import re
 from pathlib import Path
+from uuid import uuid4
 
-from fastapi import FastAPI, HTTPException
+from fastapi import BackgroundTasks, FastAPI, HTTPException
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, model_validator
 
+from engine.target_resolver import TargetResolver
+from web.runner import run_investigation
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = PROJECT_ROOT / "web"
 STATIC_ROOT = WEB_ROOT / "static"
 INVESTIGATIONS_ROOT = PROJECT_ROOT / "data" / "investigations"
 
-app = FastAPI(
-    title="Corporate OSINT Tool",
-    docs_url="/api/docs",
-    redoc_url=None,
-)
-
+app = FastAPI(title="Corporate OSINT Tool", docs_url="/api/docs", redoc_url=None)
 app.mount("/static", StaticFiles(directory=STATIC_ROOT), name="static")
+
+
+class InvestigationRequest(BaseModel):
+    organization_name: str | None = None
+    registration_number: str | None = None
+    domain: str | None = None
+    country: str | None = None
+    selected_candidates: list[dict] | None = None
+
+    @model_validator(mode="after")
+    def validate_input(self):
+        if not any((self.organization_name, self.registration_number, self.domain)):
+            raise ValueError("Provide at least one identifier.")
+        if self.country and self.country.upper() not in ("GB", "NO"):
+            raise ValueError("Supported countries are GB and NO.")
+        return self
+
+
+def normalize_domain(value):
+    value = (value or "").strip().lower()
+    value = re.sub(r"^https?://", "", value)
+    return value.split("/")[0].split(":")[0].rstrip(".")
 
 
 @app.get("/", include_in_schema=False)
@@ -31,32 +52,45 @@ def health():
     return {"status": "ok"}
 
 
+@app.post("/api/investigations")
+def create_investigation(payload: InvestigationRequest, background_tasks: BackgroundTasks):
+    domain = normalize_domain(payload.domain)
+    candidates = payload.selected_candidates
+    warnings = []
+
+    if candidates is None and (payload.organization_name or payload.registration_number):
+        candidates, warnings = TargetResolver().resolve(
+            name=payload.organization_name or None,
+            registration_number=payload.registration_number or None,
+            country=payload.country.upper() if payload.country else None
+        )
+        if len(candidates) > 1:
+            return {"status": "selection_required", "candidates": candidates, "warnings": warnings}
+        if not candidates and not domain:
+            raise HTTPException(status_code=404, detail="No matching organization found. Add a domain or change the search input.")
+
+    candidates = candidates or []
+    investigation_id = f"investigation_{uuid4().hex[:12]}"
+    target_name = payload.organization_name or payload.registration_number or domain
+    background_tasks.add_task(run_investigation, investigation_id, target_name, domain, candidates)
+    return {"status": "running", "investigation_id": investigation_id, "warnings": warnings}
+
+
 @app.get("/api/investigations")
 def list_investigations():
     INVESTIGATIONS_ROOT.mkdir(parents=True, exist_ok=True)
     results = []
-
-    for file_path in sorted(
-        INVESTIGATIONS_ROOT.glob("*.json"),
-        key=lambda item: item.stat().st_mtime,
-        reverse=True,
-    ):
+    for file_path in sorted(INVESTIGATIONS_ROOT.glob("*.json"), key=lambda item: item.stat().st_mtime, reverse=True):
         try:
             with file_path.open("r", encoding="utf-8") as file:
                 data = json.load(file)
-
             results.append({
-                "id": data.get("id", file_path.stem),
-                "target": data.get("target", file_path.stem),
-                "created_at": data.get("created_at"),
-                "status": data.get("status", "unknown"),
-                "entity_count": len(data.get("entities", {})),
-                "relationship_count": len(data.get("relationships", {})),
+                "id": data.get("id", file_path.stem), "target": data.get("target", file_path.stem),
+                "created_at": data.get("created_at"), "status": data.get("status", "unknown"),
+                "entity_count": len(data.get("entities", {})), "relationship_count": len(data.get("relationships", {}))
             })
         except (OSError, json.JSONDecodeError, TypeError):
-            # A damaged investigation should not prevent other files loading.
             continue
-
     return results
 
 
@@ -64,27 +98,19 @@ def list_investigations():
 def get_investigation(investigation_id: str):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", investigation_id):
         raise HTTPException(status_code=400, detail="Invalid investigation ID")
-
     file_path = (INVESTIGATIONS_ROOT / f"{investigation_id}.json").resolve()
-
     if file_path.parent != INVESTIGATIONS_ROOT.resolve():
         raise HTTPException(status_code=400, detail="Invalid investigation path")
-
     if not file_path.is_file():
         raise HTTPException(status_code=404, detail="Investigation not found")
-
     try:
         with file_path.open("r", encoding="utf-8") as file:
             return json.load(file)
     except json.JSONDecodeError as error:
-        raise HTTPException(
-            status_code=500,
-            detail="Investigation file contains invalid JSON",
-        ) from error
+        raise HTTPException(status_code=500, detail="Investigation file contains invalid JSON") from error
 
 
 @app.get("/api/theme")
 def get_theme_config():
-    config_path = STATIC_ROOT / "config" / "theme.json"
-    with config_path.open("r", encoding="utf-8") as file:
+    with (STATIC_ROOT / "config" / "theme.json").open("r", encoding="utf-8") as file:
         return json.load(file)
