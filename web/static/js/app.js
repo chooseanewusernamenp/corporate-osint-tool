@@ -174,6 +174,7 @@ function renderTypeFilters(entities, selectedTypes = null) {
 function getFilters() {
     return {
         hideCertificates: $("hide-certificates").checked,
+        ipMode: $("ip-filter").value,
         maxDepth: $("depth-filter").value,
         search: $("entity-search").value,
         entityTypes: [...$("type-filter-options").querySelectorAll("input:checked")].map(input => input.value)
@@ -280,6 +281,7 @@ $("graph-mode-types").addEventListener("click", () => setGraphMode("types"));
 $("graph-mode-relationships").addEventListener("click", () => setGraphMode("relationships"));
 $("cancel-investigation").addEventListener("click", cancelInvestigation);
 $("hide-certificates").addEventListener("change", renderFilteredGraph);
+$("ip-filter").addEventListener("change", renderFilteredGraph);
 $("depth-filter").addEventListener("change", renderFilteredGraph);
 $("entity-search").addEventListener("input", renderFilteredGraph);
 
