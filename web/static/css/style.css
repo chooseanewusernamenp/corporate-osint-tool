@@ -121,3 +121,16 @@ h1 { font-size: clamp(20px, 2vw, 26px); letter-spacing: -.04em; margin: 0; font-
 @media (max-width: 1120px) { .content-grid { grid-template-columns: minmax(0, 1fr) 270px; } .workspace { padding: 20px; } }
 @media (max-width: 850px) { .app-shell { grid-template-columns: 190px minmax(0, 1fr); } .content-grid { grid-template-columns: 1fr; } .details-panel { max-height: none; } .inspector-empty { min-height: 130px; } }
 @media (max-width: 620px) { .app-shell { display: block; } .sidebar { min-height: auto; padding: 12px; } .brand { padding-bottom: 12px; } .sidebar-section, .sidebar-bottom { display: none; } .topbar { padding: 0 14px; } .workspace { padding: 17px 12px; } .metrics-row { gap: 6px; } .metric-card { padding: 10px; min-height: 70px; } .metric-card strong { font-size: 18px; } .graph-toolbar { flex-wrap: wrap; } .search-box { flex-basis: 100%; max-width: none; } .graph-canvas { min-height: 350px; height: 55vh; } .local-label { display: none; } }
+
+.launch-panel { margin-bottom: 18px; }
+.launch-form { display:grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap:10px; padding: 0 18px 16px; align-items:end; }
+.launch-form label { display:flex; flex-direction:column; gap:6px; color:var(--text-secondary); font-size:11px; text-transform:uppercase; letter-spacing:.06em; }
+.launch-form input,.launch-form select { min-width:0; width:100%; box-sizing:border-box; padding:10px 11px; color:var(--text); background:var(--background); border:1px solid var(--border); border-radius:6px; font:inherit; text-transform:none; letter-spacing:0; }
+.launch-button { grid-column:1/-1; justify-self:start; display:flex; gap:8px; align-items:center; border:0; border-radius:6px; padding:11px 16px; background:var(--accent); color:#101820; font-weight:800; letter-spacing:.05em; cursor:pointer; }
+.launch-button:disabled { opacity:.55; cursor:wait; }
+.launch-status { padding:0 18px 14px; color:var(--text-secondary); font-size:12px; }
+.candidate-picker { margin:0 18px 16px; padding:12px; border:1px solid var(--border); border-radius:6px; }
+.candidate-option { display:flex; gap:10px; padding:9px 0; border-bottom:1px solid var(--border); font-size:12px; }
+.candidate-option:last-of-type { border-bottom:0; }
+.candidate-picker button { margin-top:12px; }
+@media(max-width:900px) { .launch-form { grid-template-columns:repeat(2,minmax(0,1fr)); } }
