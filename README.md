@@ -1,6 +1,6 @@
 # Corporate OSINT Tool
 
-Automated corporate OSINT investigation pipeline with an interactive graph interface.
+Automated corporate OSINT investigation pipeline with a local interactive graph interface.
 
 ## Supported jurisdictions
 - United Kingdom (GB)
@@ -17,37 +17,43 @@ Automated corporate OSINT investigation pipeline with an interactive graph inter
 - Conflict detection and preservation of alternative values
 - Relationship mapping and structural validation
 - Automated pivoting (maximum depth: 2)
-- Interactive graph visualization with entity and relationship filters
-- Entity details, evidence records and preserved data conflicts
+- Local web interface with an interactive entity graph
+- Filters by entity depth and search term, plus an option to hide Certificate Transparency results
+- Entity attributes, extensions, relationships, evidence and preserved conflicts
+- Editable CSS themes and icon configuration
 
 ## Technologies
 - Python
-- JSON
-- Streamlit
-- PyVis (vis.js)
+- FastAPI and Uvicorn (local server)
+- HTML, CSS and JavaScript
+- Cytoscape.js (graph visualization)
+- Lucide (interface icons)
+- JSON (investigation storage and theme configuration)
 
 ## Installation
 
+Create a virtual environment if you do not already have one:
+
 ```bash
-python -m venv .venv
+python -m venv venv
 ```
 
 On Windows PowerShell, activate it with:
 
 ```powershell
-.venv\Scripts\Activate.ps1
+.\venv\Scripts\Activate.ps1
 ```
 
 On macOS/Linux:
 
 ```bash
-source .venv/bin/activate
+source venv/bin/activate
 ```
 
-Then install dependencies:
+Install dependencies:
 
 ```bash
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 ```
 
 For United Kingdom registry lookups, set the `COMPANIES_HOUSE_API_KEY`
@@ -62,18 +68,38 @@ python main.py
 
 The investigation is saved as a JSON file in `data/investigations/`.
 
-## Run the visualization interface
+## Run the local interface
 
 After at least one investigation has been saved:
 
 ```bash
-streamlit run app.py
+python -m uvicorn web.app:app --reload
 ```
 
-The interface loads saved JSON investigations. It provides an interactive
-entity graph, filters by entity type, relationship type and investigation
-depth, an option to hide Certificate Transparency results, and panels for
-entity attributes, evidence, relationships and data conflicts.
+Open `http://127.0.0.1:8000` in your browser. The interface reads saved JSON
+files directly from `data/investigations/`; it does not upload investigation
+data to a remote server.
+
+FastAPI API documentation is available locally at `http://127.0.0.1:8000/api/docs`.
+
+## Interface customization
+
+- Main layout and component styling: `web/static/css/style.css`
+- Theme stylesheets: `web/static/themes/`
+- Theme names, icon mappings and graph entity colors: `web/static/config/theme.json`
+- Graph rendering and graph-specific styles: `web/static/js/graph.js`
+- Interface behavior: `web/static/js/app.js`
+- HTML structure: `web/templates/index.html`
+
+The default themes are `graphite` and `paper`. Add another CSS file and
+register its path in `theme.json` to make it selectable. Icon names use the
+Lucide icon set; mappings are kept in the same JSON configuration. Images and
+icons can also be referenced by local paths or external URLs where appropriate.
+
+Cytoscape.js and Lucide are currently loaded from public CDNs. For a fully
+offline interface, their distribution files can be stored under
+`web/static/vendor/` and the script references in `index.html` changed to
+local paths. Google Fonts are also external; the interface has fallback fonts.
 
 ## External data sources and limitations
 
