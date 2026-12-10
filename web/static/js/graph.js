@@ -60,7 +60,7 @@ function makeIconData(type, color) {
     const icon = icons[type] || icons.Document;
 
     // Image paths are used directly; inline SVG paths are wrapped and encoded.
-    if (icon.startsWith("/") || /^https?:\\/\\//i.test(icon)) {
+    if (icon.startsWith("/") || icon.startsWith("http://") || icon.startsWith("https://")) {
         return icon;
     }
 
