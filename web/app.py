@@ -1,6 +1,7 @@
 import json
 import re
 from pathlib import Path
+from threading import Event
 from uuid import uuid4
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
@@ -18,6 +19,9 @@ INVESTIGATIONS_ROOT = PROJECT_ROOT / "data" / "investigations"
 
 app = FastAPI(title="Corporate OSINT Tool", docs_url="/api/docs", redoc_url=None)
 app.mount("/static", StaticFiles(directory=STATIC_ROOT), name="static")
+
+CANCEL_EVENTS = {}
+PROGRESS = {}
 
 
 class InvestigationRequest(BaseModel):
@@ -40,6 +44,10 @@ def normalize_domain(value):
     value = (value or "").strip().lower()
     value = re.sub(r"^https?://", "", value)
     return value.split("/")[0].split(":")[0].rstrip(".")
+
+
+def save_progress(investigation_id, progress):
+    PROGRESS[investigation_id] = dict(progress)
 
 
 @app.get("/", include_in_schema=False)
@@ -72,8 +80,28 @@ def create_investigation(payload: InvestigationRequest, background_tasks: Backgr
     candidates = candidates or []
     investigation_id = f"investigation_{uuid4().hex[:12]}"
     target_name = payload.organization_name or payload.registration_number or domain
-    background_tasks.add_task(run_investigation, investigation_id, target_name, domain, candidates)
+    cancel_event = Event()
+    CANCEL_EVENTS[investigation_id] = cancel_event
+    PROGRESS[investigation_id] = {
+        "phase": "queued", "current": "Queued for collection",
+        "completed_collectors": 0, "entities": 0, "relationships": 0
+    }
+    background_tasks.add_task(
+        run_investigation, investigation_id, target_name, domain, candidates,
+        cancel_event, lambda progress: save_progress(investigation_id, progress)
+    )
     return {"status": "running", "investigation_id": investigation_id, "warnings": warnings}
+
+
+@app.post("/api/investigations/{investigation_id}/cancel")
+def cancel_investigation(investigation_id: str):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", investigation_id):
+        raise HTTPException(status_code=400, detail="Invalid investigation ID")
+    cancel_event = CANCEL_EVENTS.get(investigation_id)
+    if cancel_event is None:
+        raise HTTPException(status_code=404, detail="No active investigation with this ID.")
+    cancel_event.set()
+    return {"status": "cancellation_requested", "investigation_id": investigation_id}
 
 
 @app.get("/api/investigations")
@@ -87,7 +115,8 @@ def list_investigations():
             results.append({
                 "id": data.get("id", file_path.stem), "target": data.get("target", file_path.stem),
                 "created_at": data.get("created_at"), "status": data.get("status", "unknown"),
-                "entity_count": len(data.get("entities", {})), "relationship_count": len(data.get("relationships", {}))
+                "entity_count": len(data.get("entities", {})),
+                "relationship_count": len(data.get("relationships", {}))
             })
         except (OSError, json.JSONDecodeError, TypeError):
             continue
@@ -105,7 +134,9 @@ def get_investigation(investigation_id: str):
         raise HTTPException(status_code=404, detail="Investigation not found")
     try:
         with file_path.open("r", encoding="utf-8") as file:
-            return json.load(file)
+            data = json.load(file)
+            data["progress"] = PROGRESS.get(investigation_id, {})
+            return data
     except json.JSONDecodeError as error:
         raise HTTPException(status_code=500, detail="Investigation file contains invalid JSON") from error
 
