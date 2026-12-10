@@ -70,6 +70,22 @@
                     <div class="workspace-status" id="investigation-status"><span class="status-dot"></span> WAITING</div>
                 </div>
 
+                <section class="launch-panel panel">
+                    <div class="panel-header">
+                        <div><div class="panel-title">NEW INVESTIGATION</div><div class="panel-subtitle">Start collection without leaving the workspace.</div></div>
+                        <span class="inspector-mark"><i data-lucide="scan-search"></i></span>
+                    </div>
+                    <form id="investigation-form" class="launch-form">
+                        <label>Organization name<input id="input-organization" name="organization_name" placeholder="e.g. Telenor ASA"></label>
+                        <label>Registration number<input id="input-registration" name="registration_number" placeholder="Optional"></label>
+                        <label>Domain<input id="input-domain" name="domain" placeholder="example.com"></label>
+                        <label>Country<select id="input-country" name="country"><option value="">Automatic (GB + NO)</option><option value="GB">United Kingdom</option><option value="NO">Norway</option></select></label>
+                        <button class="launch-button" type="submit"><i data-lucide="play"></i> START INVESTIGATION</button>
+                    </form>
+                    <div id="candidate-picker" class="candidate-picker" hidden></div>
+                    <div id="launch-status" class="launch-status" role="status"></div>
+                </section>
+
                 <div class="metrics-row">
                     <div class="metric-card"><span class="metric-label">ENTITIES</span><strong id="entity-total">—</strong><span class="metric-icon"><i data-lucide="circle-dot"></i></span></div>
                     <div class="metric-card"><span class="metric-label">RELATIONSHIPS</span><strong id="relationship-total">—</strong><span class="metric-icon"><i data-lucide="git-branch"></i></span></div>
