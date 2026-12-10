@@ -46,7 +46,7 @@ export function prepareGraphData(investigation, filters) {
     return { entities: visibleEntities, relationships: visibleRelationships };
 }
 
-export function renderGraph(container, entities, relationships, colors = {}, onSelect = () => {}, mode = "relationships") {
+export function renderGraph(container, entities, relationships, colors = {}, onSelect = () => {}, mode = "relationships", targetName = "") {
     if (cy) { cy.destroy(); cy = null; }
     container.innerHTML = "";
     if (!entities.length) {
@@ -57,9 +57,24 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
     const palette = { ...DEFAULT_COLORS, ...colors };
     const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text").trim() || "#e5ebef";
     const grouped = mode === "types";
-    const roots = entities.filter(entity => Number(entity.depth || 0) === 0);
-    const minDepth = Math.min(...entities.map(entity => Number(entity.depth || 0)));
-    const rootEntities = roots.length ? roots : entities.filter(entity => Number(entity.depth || 0) === minDepth);
+    const normalizeName = value => String(value || "").trim().toLowerCase().replace(/\\s+/g, " ");
+    const wantedTarget = normalizeName(targetName);
+    const exactTarget = entities.find(entity =>
+        entity.type === "Organization" && normalizeName(entity.name) === wantedTarget
+    );
+    const depthZeroOrganizations = entities.filter(entity =>
+        entity.type === "Organization" && Number(entity.depth || 0) === 0
+    );
+    const fallbackRoots = entities.filter(entity => Number(entity.depth || 0) === 0);
+    const rootEntities = exactTarget
+        ? [exactTarget]
+        : depthZeroOrganizations.length
+            ? [depthZeroOrganizations[0]]
+            : fallbackRoots.length
+                ? [fallbackRoots[0]]
+                : [entities.reduce((best, entity) =>
+                    Number(entity.depth || 0) < Number(best.depth || 0) ? entity : best
+                , entities[0])];
     const rootIds = new Set(rootEntities.map(entity => entity.id));
     const groupedEntities = entities.filter(entity => !rootIds.has(entity.id));
     const typeNames = [...new Set(groupedEntities.map(entity => entity.type))].sort();
@@ -73,20 +88,20 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
     // unpredictable overlap and edge-driven positioning of force layouts.
     const positions = new Map();
     if (grouped) {
-        const columnGap = 290;
+        const columnGap = 320;
         const centerOffset = (typeNames.length - 1) * columnGap / 2;
-        const rootGap = 230;
+        const rootGap = 260;
         rootEntities.forEach((root, index) => {
             positions.set(root.id, {
                 x: (index - (rootEntities.length - 1) / 2) * rootGap,
-                y: 35
+                y: -260
             });
         });
         typeNames.forEach((type, index) => {
             const x = index * columnGap - centerOffset;
-            positions.set("__type_branch__" + type, { x, y: 165 });
+            positions.set("__type_branch__" + type, { x, y: -90 });
             entitiesByType[type].forEach((entity, entityIndex) => {
-                positions.set(entity.id, { x, y: 285 + entityIndex * 105 });
+                positions.set(entity.id, { x, y: 80 + entityIndex * 115 });
             });
         });
     }
@@ -175,7 +190,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
     });
 
     if (grouped) {
-        cy.layout({ name: "preset", fit: true, padding: 85, animate: "end", animationDuration: 350 }).run();
+        cy.layout({ name: "preset", fit: true, padding: 95, animate: "end", animationDuration: 350 }).run();
     } else {
         cy.layout({
             name: "cose", animate: "end", animationDuration: 500,
