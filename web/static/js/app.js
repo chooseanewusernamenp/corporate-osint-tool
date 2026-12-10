@@ -18,7 +18,7 @@ const entityIcon = {
 };
 const fallbackColors = {
     Organization: "#82aeca", Person: "#d7a66e", Domain: "#83b59a",
-    IP: "#d17d78", DNSRecord: "#b59acb", Location: "#77b7b0",
+    IP: "#8fa6b8", DNSRecord: "#a99abc", Location: "#77b7b0",
     Document: "#b39b82", Product: "#c5b16d"
 };
 
