@@ -1,4 +1,4 @@
-import { prepareGraphData, renderGraph, fitGraph, zoomGraph, focusNode, clearFocus } from "./graph.js";
+import { prepareGraphData, renderGraph, fitGraph, zoomGraph } from "./graph.js";
 
 const state = {
     investigations: [],
@@ -147,6 +147,7 @@ function renderInvestigation() {
     const maxDepth = Math.max(0, ...entities.map(entity => Number(entity.depth || 0)));
     $("depth-filter").innerHTML = '<option value="all">All</option>' + Array.from({ length: maxDepth + 1 }, (_, depth) => `<option value="${depth}">${depth}</option>`).join("");
     $("depth-filter").value = "all";
+    renderTypeFilters(entities);
     $("entity-search").value = "";
     $("hide-certificates").checked = true;
     state.selectedEntityId = null;
@@ -155,11 +156,22 @@ function renderInvestigation() {
     renderInspector(null);
 }
 
+function renderTypeFilters(entities) {
+    const types = [...new Set(entities.map(entity => entity.type))].sort();
+    $("type-filter-options").innerHTML = types.map(type => `
+        <label><input type="checkbox" value="${escapeHtml(type)}" checked><span>${escapeHtml(type)}</span></label>
+    `).join("");
+    $("type-filter-options").querySelectorAll("input").forEach(input =>
+        input.addEventListener("change", renderFilteredGraph)
+    );
+}
+
 function getFilters() {
     return {
         hideCertificates: $("hide-certificates").checked,
         maxDepth: $("depth-filter").value,
-        search: $("entity-search").value
+        search: $("entity-search").value,
+        entityTypes: [...$("type-filter-options").querySelectorAll("input:checked")].map(input => input.value)
     };
 }
 
@@ -197,7 +209,7 @@ function renderInspector(entityId) {
     const entity = state.current.entities?.[entityId];
     if (!entity) return;
     const color = (state.themeConfig?.entity_colors || fallbackColors)[entity.type] || "#89949d";
-    const icon = entityIcon[entity.type] || "circle";
+    const icon = state.themeConfig?.icons?.[String(entity.type).toLowerCase()] || entityIcon[entity.type] || "circle";
     const related = Object.values(state.current.relationships || {}).filter(rel => rel.source === entityId || rel.target === entityId);
     const attributes = entity.attributes || {};
     const extensions = entity.extensions || {};
@@ -251,7 +263,6 @@ $("hide-certificates").addEventListener("change", renderFilteredGraph);
 $("depth-filter").addEventListener("change", renderFilteredGraph);
 $("entity-search").addEventListener("input", () => {
     renderFilteredGraph();
-    const query = $("entity-search").value.trim().toLowerCase();
-    if (!query) clearFocus();
+    renderFilteredGraph();
 });
 loadThemeConfig().finally(() => loadInvestigations().then(refreshIcons));
