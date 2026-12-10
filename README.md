@@ -19,7 +19,7 @@ Automated corporate OSINT investigation pipeline with a local interactive graph 
 - Automated pivoting (maximum depth: 2)
 - Local web interface with an interactive entity graph
 - Start investigations from the interface, resolve and select registry candidates, monitor live collector progress, and stop a running investigation between collector operations
-- Switch between entity-type grouping and relationship-driven graph layouts, with increased graph spacing
+- Switch between a hierarchical root → entity type → entities layout and a relationship-driven graph; filter IP nodes (hide all, show the 12 most connected, or show all)
 - Filters by entity type, depth and search term, plus an option to hide Certificate Transparency results
 - Entity attributes, extensions, relationships, evidence and preserved conflicts
 - Editable CSS themes and icon configuration
