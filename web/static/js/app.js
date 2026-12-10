@@ -207,12 +207,7 @@ function getFilters() {
 }
 
 function updateGraphSubtitle(entities = Object.values(state.current?.entities || {}), relationships = Object.values(state.current?.relationships || {})) {
-    if (state.graphMode === "types") {
-        const typeCount = new Set(entities.map(entity => entity.type)).size;
-        $("graph-subtitle").textContent = `${entities.length.toLocaleString()} entities across ${typeCount} entity types · target at top`;
-    } else {
-        $("graph-subtitle").textContent = `${entities.length.toLocaleString()} entities connected by ${relationships.length.toLocaleString()} relationships`;
-    }
+    $("graph-subtitle").textContent = `${entities.length.toLocaleString()} entities connected by ${relationships.length.toLocaleString()} relationships`;
 }
 
 function renderFilteredGraph() {
@@ -304,8 +299,6 @@ $("fit-button").addEventListener("click", fitGraph);
 $("zoom-in-button").addEventListener("click", () => zoomGraph(1.2));
 $("zoom-out-button").addEventListener("click", () => zoomGraph(0.82));
 $("theme-button").addEventListener("click", cycleTheme);
-$("graph-mode-types").addEventListener("click", () => setGraphMode("types"));
-$("graph-mode-relationships").addEventListener("click", () => setGraphMode("relationships"));
 $("cancel-investigation").addEventListener("click", cancelInvestigation);
 $("hide-certificates").addEventListener("change", renderFilteredGraph);
 $("ip-filter").addEventListener("change", renderFilteredGraph);
