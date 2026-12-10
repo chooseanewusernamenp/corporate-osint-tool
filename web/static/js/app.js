@@ -210,6 +210,9 @@ function renderInspector(entityId) {
     if (!entity) return;
     const color = (state.themeConfig?.entity_colors || fallbackColors)[entity.type] || "#89949d";
     const icon = state.themeConfig?.icons?.[String(entity.type).toLowerCase()] || entityIcon[entity.type] || "circle";
+    const iconMarkup = /^(https?:\\/\\/|\\/static\\/)/i.test(icon)
+        ? `<img class="entity-icon" src="${escapeHtml(icon)}" alt="">`
+        : `<i data-lucide="${escapeHtml(icon)}"></i>`;
     const related = Object.values(state.current.relationships || {}).filter(rel => rel.source === entityId || rel.target === entityId);
     const attributes = entity.attributes || {};
     const extensions = entity.extensions || {};
@@ -220,7 +223,7 @@ function renderInspector(entityId) {
     `).join("");
 
     $("entity-inspector").innerHTML = `
-        <div class="entity-type-label" style="color:${color}"><i data-lucide="${icon}"></i>${escapeHtml(entity.type)} · DEPTH ${Number(entity.depth || 0)}</div>
+        <div class="entity-type-label" style="color:${color}">${iconMarkup}${escapeHtml(entity.type)} · DEPTH ${Number(entity.depth || 0)}</div>
         <div class="entity-name">${escapeHtml(entity.name)}</div>
         <div class="entity-id">${escapeHtml(entity.id)}</div>
         <section class="detail-section"><div class="detail-section-title">ATTRIBUTES <span>${Object.keys(attributes).length}</span></div>${rows(attributes) || '<div class="empty-note">No attributes recorded.</div>'}</section>
