@@ -1,6 +1,6 @@
 const DEFAULT_COLORS = {
-    Organization: "#82aeca", Person: "#d7a66e", Domain: "#83b59a",
-    IP: "#8fa6b8", DNSRecord: "#a99abc", Location: "#77b7b0",
+    Organization: "#ffffff", Person: "#e7806c", Domain: "#6dd09b",
+    IP: "#6e98b9", DNSRecord: "#5d457b", Location: "#b8b96a",
     Document: "#b39b82", Product: "#c5b16d"
 };
 const NODE_SHAPES = {
@@ -48,8 +48,8 @@ export function prepareGraphData(investigation, filters) {
 
 function makeIconData(type, color) {
     const icons = {
-        Organization: "/static/icons/star.png",
-        Person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 21c.5-4 3-6 7-6s6.5 2 7 6"/>',
+        Organization: "/static/icons/star.svg",
+        Person: "/static/icons/user-plus.svg",
         Domain: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
         IP: '<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/>',
         DNSRecord: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="7" cy="6" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="7" cy="18" r="1"/>',
@@ -112,7 +112,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "width": "data(size)", "height": "data(size)",
                 "shape": "ellipse", "background-color": "transparent",
                 "background-opacity": 0, "background-image": "data(icon)",
-                "background-fit": "contain", "background-width": "72%", "background-height": "72%",
+                "background-fit": "contain", "background-width": "50%", "background-height": "50%",
                 "border-width": 1.5, "border-color": "data(color)",
                 "label": "data(label)", "color": textColor,
                 "font-family": "Manrope, sans-serif", "font-size": 9, "font-weight": 600,
