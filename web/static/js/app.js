@@ -159,10 +159,10 @@ function renderInvestigation() {
     renderInspector(null);
 }
 
-function renderTypeFilters(entities) {
+function renderTypeFilters(entities, selectedTypes = null) {
     const types = [...new Set(entities.map(entity => entity.type))].sort();
     $("type-filter-options").innerHTML = types.map(type => `
-        <label><input type="checkbox" value="${escapeHtml(type)}" checked><span>${escapeHtml(type)}</span></label>
+        <label><input type="checkbox" value="${escapeHtml(type)}" ${selectedTypes === null || selectedTypes.has(type) ? "checked" : ""}><span>${escapeHtml(type)}</span></label>
     `).join("");
     $("type-filter-options").querySelectorAll("input").forEach(input =>
         input.addEventListener("change", renderFilteredGraph)
@@ -360,6 +360,26 @@ async function cancelInvestigation() {
 
 function renderLiveUpdate(data) {
     state.current = data;
+    const liveEntities = Object.values(data.entities || {});
+    const currentTypeInputs = [...$("type-filter-options").querySelectorAll("input")];
+    const currentTypes = currentTypeInputs.map(input => input.value).sort();
+    const liveTypes = [...new Set(liveEntities.map(entity => entity.type))].sort();
+    if (currentTypes.join("|") !== liveTypes.join("|")) {
+        const selectedTypes = currentTypeInputs.length
+            ? new Set(currentTypeInputs.filter(input => input.checked).map(input => input.value))
+            : null;
+        if (selectedTypes) liveTypes.forEach(type => { if (!currentTypes.includes(type)) selectedTypes.add(type); });
+        renderTypeFilters(liveEntities, selectedTypes);
+    }
+
+    const maxDepth = Math.max(0, ...liveEntities.map(entity => Number(entity.depth || 0)));
+    const existingDepth = $("depth-filter").value;
+    if ($("depth-filter").options.length < maxDepth + 2) {
+        $("depth-filter").innerHTML = '<option value="all">All</option>' +
+            Array.from({ length: maxDepth + 1 }, (_, depth) => `<option value="${depth}">${depth}</option>`).join("");
+        $("depth-filter").value = existingDepth || "all";
+    }
+
     $("entity-total").textContent = Object.keys(data.entities || {}).length.toLocaleString();
     $("relationship-total").textContent = Object.keys(data.relationships || {}).length.toLocaleString();
     $("conflict-total").textContent = (data.conflicts || []).length.toLocaleString();
