@@ -261,8 +261,5 @@ $("zoom-out-button").addEventListener("click", () => zoomGraph(0.82));
 $("theme-button").addEventListener("click", cycleTheme);
 $("hide-certificates").addEventListener("change", renderFilteredGraph);
 $("depth-filter").addEventListener("change", renderFilteredGraph);
-$("entity-search").addEventListener("input", () => {
-    renderFilteredGraph();
-    renderFilteredGraph();
-});
+$("entity-search").addEventListener("input", renderFilteredGraph);
 loadThemeConfig().finally(() => loadInvestigations().then(refreshIcons));
