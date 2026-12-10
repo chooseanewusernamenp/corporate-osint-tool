@@ -109,8 +109,8 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
         ],
         layout: {
             name: "cose", animate: "end", animationDuration: 400,
-            nodeRepulsion: grouped ? 12500 : 10500,
-            idealEdgeLength: grouped ? 155 : 145,
+            nodeRepulsion: grouped ? 11000 : 9200,
+            idealEdgeLength: grouped ? 140 : 130,
             edgeElasticity: 85, gravity: grouped ? 0.12 : 0.16,
             nestingFactor: 1.25, numIter: 450, padding: 48
         }
