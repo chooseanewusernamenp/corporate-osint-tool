@@ -136,22 +136,6 @@ h1 { font-size: clamp(20px, 2vw, 26px); letter-spacing: -.04em; margin: 0; font-
 @media(max-width:900px) { .launch-form { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 
 
-.graph-mode-switch { display:flex; gap:3px; padding:3px; border:1px solid var(--border); border-radius:6px; background:var(--input); flex:0 0 auto; }
-.graph-mode-switch button { border:0; border-radius:4px; padding:6px 8px; background:transparent; color:var(--muted); font:9px var(--font-mono); cursor:pointer; white-space:nowrap; }
-.graph-mode-switch button.active { color:var(--text); background:var(--panel-raised); box-shadow:0 1px 3px #0002; }
-.progress-panel { margin:0 18px 16px; padding:12px; border:1px solid var(--border); border-radius:6px; background:var(--panel-raised); }
-.progress-heading,.progress-footer { display:flex; justify-content:space-between; align-items:center; gap:12px; }
-.progress-heading { color:var(--text); font-size:11px; font-weight:600; }
-.progress-heading span:last-child { color:var(--muted); font:9px var(--font-mono); white-space:nowrap; }
-.progress-track { height:5px; margin:10px 0 8px; overflow:hidden; border-radius:8px; background:var(--border); }
-.progress-bar { display:block; width:35%; height:100%; border-radius:8px; background:var(--accent); animation:progress-sweep 1.5s ease-in-out infinite; }
-@keyframes progress-sweep { 0% { transform:translateX(-110%); } 100% { transform:translateX(310%); } }
-.progress-footer { color:var(--muted); font-size:10px; }
-.cancel-button { border:1px solid var(--border-strong); border-radius:5px; padding:6px 9px; background:transparent; color:var(--text-secondary); font:9px var(--font-mono); cursor:pointer; }
-.cancel-button:hover:not(:disabled) { color:var(--text); border-color:var(--danger,var(--accent)); }
-.cancel-button:disabled { opacity:.5; cursor:wait; }
-@media(max-width:900px) { .graph-mode-switch { order:-1; } }
-@media(max-width:620px) { .graph-mode-switch { width:100%; } .graph-mode-switch button { flex:1; } .progress-heading,.progress-footer { align-items:flex-start; flex-direction:column; } }
 
 
 /* Keep long inspector values inside the details panel. */
@@ -175,3 +159,8 @@ h1 { font-size: clamp(20px, 2vw, 26px); letter-spacing: -.04em; margin: 0; font-
 .value-property dd { margin: 0; min-width: 0; color: var(--text-secondary); font-size: 10px; overflow-wrap: anywhere; }
 .value-empty { color: var(--muted); font-style: italic; font-size: 9px; }
 .value-text { display: block; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+
+/* Compact, icon-led entities instead of oversized geometric nodes. */
+.graph-canvas { overflow: hidden; }
+.graph-count { letter-spacing: .04em; }
