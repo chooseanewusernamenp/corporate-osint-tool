@@ -1,4 +1,4 @@
-import { prepareGraphData, renderGraph, fitGraph, zoomGraph } from "./graph.js";
+import { prepareGraphData, renderGraph, fitGraph, zoomGraph } from "./graph.js?v=20261210-2";
 
 const state = {
     investigations: [],
@@ -173,7 +173,7 @@ function renderInvestigation() {
     $("conflict-total").textContent = (investigation.conflicts || []).length.toLocaleString();
     $("investigation-status").innerHTML = `<span class="status-dot"></span> ${escapeHtml(String(investigation.status || "UNKNOWN").toUpperCase())}`;
     updateProgress(investigation);
-    $("graph-subtitle").textContent = `${entities.length.toLocaleString()} entities connected by ${relationships.length.toLocaleString()} relationships`;
+    updateGraphSubtitle();
 
     const maxDepth = Math.max(0, ...entities.map(entity => Number(entity.depth || 0)));
     $("depth-filter").innerHTML = '<option value="all">All</option>' + Array.from({ length: maxDepth + 1 }, (_, depth) => `<option value="${depth}">${depth}</option>`).join("");
@@ -207,12 +207,24 @@ function getFilters() {
     };
 }
 
+function updateGraphSubtitle(entities = Object.values(state.current?.entities || {}), relationships = Object.values(state.current?.relationships || {})) {
+    if (state.graphMode === "types") {
+        const typeCount = new Set(entities.map(entity => entity.type)).size;
+        $("graph-subtitle").textContent = `${entities.length.toLocaleString()} entities across ${typeCount} entity types · target at top`;
+    } else {
+        $("graph-subtitle").textContent = `${entities.length.toLocaleString()} entities connected by ${relationships.length.toLocaleString()} relationships`;
+    }
+}
+
 function renderFilteredGraph() {
     if (!state.current) return;
     const filtered = prepareGraphData(state.current, getFilters());
     const colors = state.themeConfig?.entity_colors || fallbackColors;
-    state.graph = renderGraph($("graph-canvas"), filtered.entities, filtered.relationships, colors, renderInspector, state.graphMode);
-    $("visible-count").textContent = `${filtered.entities.length} NODES · ${filtered.relationships.length} EDGES`;
+    state.graph = renderGraph($("graph-canvas"), filtered.entities, filtered.relationships, colors, renderInspector, state.graphMode, state.current.target || "");
+    updateGraphSubtitle(filtered.entities, filtered.relationships);
+    $("visible-count").textContent = state.graphMode === "types"
+        ? `${filtered.entities.length} ENTITIES · ${new Set(filtered.entities.map(entity => entity.type)).size} TYPES`
+        : `${filtered.entities.length} NODES · ${filtered.relationships.length} EDGES`;
     renderLegend(filtered.entities);
     if (state.selectedEntityId && filtered.entities.some(entity => entity.id === state.selectedEntityId)) {
         renderInspector(state.selectedEntityId);
