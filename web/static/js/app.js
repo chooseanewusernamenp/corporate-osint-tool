@@ -198,6 +198,7 @@ function setGraphMode(mode) {
     state.graphMode = mode;
     $("graph-mode-types").classList.toggle("active", mode === "types");
     $("graph-mode-relationships").classList.toggle("active", mode === "relationships");
+    $("graph-title").textContent = mode === "types" ? "GRAPH BY ENTITY TYPE" : "GRAPH BY CONNECTIONS";
     renderFilteredGraph();
 }
 
