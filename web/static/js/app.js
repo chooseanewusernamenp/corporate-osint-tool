@@ -7,7 +7,8 @@ const state = {
     selectedEntityId: null,
     graph: null,
     graphMode: "relationships",
-    runningInvestigationId: null
+    runningInvestigationId: null,
+    pollingInvestigationId: null
 };
 
 const $ = id => document.getElementById(id);
@@ -110,6 +111,7 @@ async function selectInvestigation(id) {
         state.selectedEntityId = null;
         renderInvestigationList();
         renderInvestigation();
+        if (data.status === "running") pollInvestigation(id);
     } catch (error) {
         console.error(error);
         $("graph-subtitle").textContent = "Could not load this investigation.";
@@ -396,14 +398,18 @@ function renderLiveUpdate(data) {
 }
 
 async function pollInvestigation(id) {
+    if (state.pollingInvestigationId === id) return;
+    state.pollingInvestigationId = id;
     state.runningInvestigationId = id;
     const poll = async () => {
+        if (state.pollingInvestigationId !== id) return;
         try {
             const data = await requestJson(`/api/investigations/${encodeURIComponent(id)}`);
             renderLiveUpdate(data);
             if (data.status === "running") setTimeout(poll, 1200);
             else {
                 state.runningInvestigationId = null;
+                state.pollingInvestigationId = null;
                 $("progress-panel").hidden = true;
                 $("launch-status").textContent = data.status === "completed"
                     ? "Investigation completed and saved."
