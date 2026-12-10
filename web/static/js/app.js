@@ -335,11 +335,16 @@ function updateProgress(investigation) {
     $("progress-panel").hidden = !active;
     if (!active) return;
     const progress = investigation.progress || {};
-    $("progress-label").textContent = progress.phase === "starting" ? "Preparing investigation…" : "Collection in progress";
+    const phaseLabels = {
+        queued: "Queued", starting: "Preparing investigation", collecting: "Collecting data",
+        correlating: "Linking results", finalizing: "Saving results"
+    };
+    $("progress-label").textContent = phaseLabels[progress.phase] || "Investigation in progress";
+    const completed = progress.completed_collectors ?? 0;
     $("progress-detail").textContent = progress.current || "Waiting for collector";
     const entityCount = progress.entities ?? Object.keys(investigation.entities || {}).length;
     const relationshipCount = progress.relationships ?? Object.keys(investigation.relationships || {}).length;
-    $("progress-counts").textContent = `${entityCount.toLocaleString()} NODES · ${relationshipCount.toLocaleString()} EDGES`;
+    $("progress-counts").textContent = `${completed} COLLECTORS · ${entityCount.toLocaleString()} NODES · ${relationshipCount.toLocaleString()} EDGES`;
     $("cancel-investigation").disabled = !state.runningInvestigationId;
 }
 
