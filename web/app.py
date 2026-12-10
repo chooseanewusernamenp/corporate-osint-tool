@@ -100,6 +100,14 @@ def cancel_investigation(investigation_id: str):
     cancel_event = CANCEL_EVENTS.get(investigation_id)
     if cancel_event is None:
         raise HTTPException(status_code=404, detail="No active investigation with this ID.")
+    file_path = INVESTIGATIONS_ROOT / f"{investigation_id}.json"
+    if file_path.is_file():
+        try:
+            with file_path.open("r", encoding="utf-8") as file:
+                if json.load(file).get("status") != "running":
+                    raise HTTPException(status_code=409, detail="Investigation is no longer running.")
+        except json.JSONDecodeError as error:
+            raise HTTPException(status_code=500, detail="Investigation file contains invalid JSON") from error
     cancel_event.set()
     return {"status": "cancellation_requested", "investigation_id": investigation_id}
 
