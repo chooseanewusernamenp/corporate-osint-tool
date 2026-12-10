@@ -18,7 +18,8 @@ Automated corporate OSINT investigation pipeline with a local interactive graph 
 - Relationship mapping and structural validation
 - Automated pivoting (maximum depth: 2)
 - Local web interface with an interactive entity graph
-- Filters by entity depth and search term, plus an option to hide Certificate Transparency results
+- Start investigations from the interface, resolve and select registry candidates, and monitor collection status
+- Filters by entity type, depth and search term, plus an option to hide Certificate Transparency results
 - Entity attributes, extensions, relationships, evidence and preserved conflicts
 - Editable CSS themes and icon configuration
 
@@ -70,15 +71,19 @@ The investigation is saved as a JSON file in `data/investigations/`.
 
 ## Run the local interface
 
-After at least one investigation has been saved:
+Start the local interface:
 
 ```bash
 python -m uvicorn web.app:app --reload
 ```
 
-Open `http://127.0.0.1:8000` in your browser. The interface reads saved JSON
-files directly from `data/investigations/`; it does not upload investigation
-data to a remote server.
+Open `http://127.0.0.1:8000` in your browser. You can start a new investigation
+from the **New Investigation** panel by entering an organization name,
+registration number, domain, or a combination. If the registry search returns
+multiple candidates, select the intended organization(s) before collection.
+The interface displays the running status and loads the completed graph.
+Existing JSON investigations in `data/investigations/` remain available in the
+saved-investigations list. Data stays on the local machine.
 
 FastAPI API documentation is available locally at `http://127.0.0.1:8000/api/docs`.
 
