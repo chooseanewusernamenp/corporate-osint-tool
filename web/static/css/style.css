@@ -160,3 +160,18 @@ h1 { font-size: clamp(20px, 2vw, 26px); letter-spacing: -.04em; margin: 0; font-
 .detail-row { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
 .detail-value { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; white-space: pre-wrap; }
 .evidence-item, .evidence-source, .evidence-method { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
+
+
+/* Structured inspector values: readable lists and nested property groups. */
+.detail-row { align-items: start; grid-template-columns: minmax(82px, .7fr) minmax(0, 1.3fr); }
+.detail-value { text-align: left; min-width: 0; overflow: hidden; }
+.value-chips { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 5px; }
+.value-chip { display: inline-flex; max-width: 100%; padding: 3px 7px; border: 1px solid var(--border); border-radius: 4px; background: var(--input); color: var(--text-secondary); font-size: 10px; line-height: 1.4; overflow-wrap: anywhere; }
+.value-object-list { display: grid; gap: 7px; width: 100%; }
+.value-object-card { min-width: 0; padding: 8px; border: 1px solid var(--border); border-radius: 5px; background: var(--panel-raised); }
+.value-properties { display: grid; gap: 6px; margin: 0; min-width: 0; }
+.value-property { display: grid; grid-template-columns: minmax(65px, .65fr) minmax(0, 1.35fr); gap: 8px; min-width: 0; }
+.value-property dt { color: var(--muted); font-size: 9px; text-transform: capitalize; overflow-wrap: anywhere; }
+.value-property dd { margin: 0; min-width: 0; color: var(--text-secondary); font-size: 10px; overflow-wrap: anywhere; }
+.value-empty { color: var(--muted); font-style: italic; font-size: 9px; }
+.value-text { display: block; overflow-wrap: anywhere; white-space: pre-wrap; }
