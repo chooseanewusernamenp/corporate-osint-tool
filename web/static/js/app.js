@@ -117,7 +117,7 @@ async function selectInvestigation(id) {
 function showEmptyState() {
     state.current = null;
     $("target-title").textContent = "No saved investigations";
-    $("target-meta").textContent = "Run python main.py to collect and save an investigation.";
+    $("target-meta").textContent = "Use the New Investigation panel to start a collection.";
     $("entity-total").textContent = "—";
     $("relationship-total").textContent = "—";
     $("conflict-total").textContent = "—";
