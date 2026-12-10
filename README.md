@@ -19,7 +19,7 @@ Automated corporate OSINT investigation pipeline with a local interactive graph 
 - Automated pivoting (maximum depth: 2)
 - Local web interface with an interactive entity graph
 - Start investigations from the interface, resolve and select registry candidates, monitor live collector progress, and stop a running investigation between collector operations
-- Switch between a hierarchical root → entity type → entities layout and a relationship-driven graph; filter IP nodes (hide all, show the 12 most connected, or show all)
+- Explore a single relationship-driven, icon-based graph with an organic layout; filter IP nodes (hide all, show the 12 most connected, or show all). DNS record nodes are hidden by default and can be enabled in the entity-type filter.
 - Filters by entity type, depth and search term, plus an option to hide Certificate Transparency results
 - Entity attributes, extensions, relationships, evidence and preserved conflicts
 - Editable CSS themes and icon configuration
@@ -82,7 +82,7 @@ Open `http://127.0.0.1:8000` in your browser. You can start a new investigation
 from the **New Investigation** panel by entering an organization name,
 registration number, domain, or a combination. If the registry search returns
 multiple candidates, select the intended organization(s) before collection.
-The interface displays the active collector and live entity/relationship counts. A running investigation can be stopped between collector operations; partial results are saved. The graph can be viewed grouped by entity type or arranged by relationships.
+The interface displays the active collector and live entity/relationship counts. A running investigation can be stopped between collector operations; partial results are saved. The graph uses compact entity icons and an organic relationship layout.
 Existing JSON investigations in `data/investigations/` remain available in the
 saved-investigations list. Data stays on the local machine.
 
