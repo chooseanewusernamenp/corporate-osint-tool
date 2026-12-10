@@ -1,0 +1,257 @@
+import { prepareGraphData, renderGraph, fitGraph, zoomGraph, focusNode, clearFocus } from "./graph.js";
+
+const state = {
+    investigations: [],
+    current: null,
+    themeConfig: null,
+    selectedEntityId: null,
+    graph: null
+};
+
+const $ = id => document.getElementById(id);
+const entityIcon = {
+    Organization: "building-2", Person: "user-round", Domain: "globe",
+    IP: "server", DNSRecord: "database", Location: "map-pin",
+    Document: "file-text", Product: "package"
+};
+const fallbackColors = {
+    Organization: "#82aeca", Person: "#d7a66e", Domain: "#83b59a",
+    IP: "#d17d78", DNSRecord: "#b59acb", Location: "#77b7b0",
+    Document: "#b39b82", Product: "#c5b16d"
+};
+
+function escapeHtml(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[char]);
+}
+
+function formatValue(value) {
+    if (value === null || value === undefined || value === "") return "—";
+    if (typeof value === "object") return JSON.stringify(value, null, 2);
+    return String(value);
+}
+
+function refreshIcons() {
+    if (window.lucide) window.lucide.createIcons();
+}
+
+async function requestJson(url) {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Request failed (${response.status})`);
+    return response.json();
+}
+
+async function loadThemeConfig() {
+    try {
+        state.themeConfig = await requestJson("/api/theme");
+        const savedTheme = localStorage.getItem("corporate-osint-theme");
+        applyTheme(savedTheme || state.themeConfig.default_theme);
+    } catch (error) {
+        console.warn("Theme configuration could not be loaded:", error);
+    }
+}
+
+function applyTheme(name) {
+    const themes = state.themeConfig?.themes || {};
+    const stylesheet = themes[name] || themes[state.themeConfig?.default_theme];
+    if (stylesheet) $("theme-stylesheet").href = stylesheet;
+    if (name) localStorage.setItem("corporate-osint-theme", name);
+}
+
+function cycleTheme() {
+    const names = Object.keys(state.themeConfig?.themes || {});
+    if (names.length < 2) return;
+    const currentHref = $("theme-stylesheet").getAttribute("href");
+    const currentIndex = names.findIndex(name => state.themeConfig.themes[name] === currentHref);
+    applyTheme(names[(currentIndex + 1) % names.length]);
+}
+
+async function loadInvestigations() {
+    $("investigation-list").innerHTML = '<div class="empty-note">Loading…</div>';
+    try {
+        state.investigations = await requestJson("/api/investigations");
+        $("investigation-count").textContent = state.investigations.length;
+        renderInvestigationList();
+        if (state.current) {
+            const stillExists = state.investigations.some(item => item.id === state.current.id);
+            if (stillExists) await selectInvestigation(state.current.id);
+            else state.current = null;
+        }
+        if (!state.current && state.investigations.length) await selectInvestigation(state.investigations[0].id);
+        if (!state.investigations.length) showEmptyState();
+    } catch (error) {
+        $("investigation-list").innerHTML = '<div class="empty-note">Could not load saved investigations. Check that the local server is running.</div>';
+        console.error(error);
+    }
+}
+
+function renderInvestigationList() {
+    const list = $("investigation-list");
+    if (!state.investigations.length) {
+        list.innerHTML = '<div class="empty-note">No saved investigations yet. Run the collection pipeline first.</div>';
+        return;
+    }
+    list.innerHTML = state.investigations.map(item => `
+        <button class="investigation-item ${state.current?.id === item.id ? "selected" : ""}" data-id="${escapeHtml(item.id)}" type="button">
+            <strong>${escapeHtml(item.target)}</strong>
+            <span>${escapeHtml((item.created_at || "").slice(0, 10))} · ${item.entity_count} ENTITIES</span>
+        </button>
+    `).join("");
+    list.querySelectorAll("[data-id]").forEach(button => button.addEventListener("click", () => selectInvestigation(button.dataset.id)));
+}
+
+async function selectInvestigation(id) {
+    try {
+        const data = await requestJson(`/api/investigations/${encodeURIComponent(id)}`);
+        state.current = data;
+        state.selectedEntityId = null;
+        renderInvestigationList();
+        renderInvestigation();
+    } catch (error) {
+        console.error(error);
+        $("graph-subtitle").textContent = "Could not load this investigation.";
+    }
+}
+
+function showEmptyState() {
+    state.current = null;
+    $("target-title").textContent = "No saved investigations";
+    $("target-meta").textContent = "Run python main.py to collect and save an investigation.";
+    $("entity-total").textContent = "—";
+    $("relationship-total").textContent = "—";
+    $("conflict-total").textContent = "—";
+    $("graph-canvas").innerHTML = '<div class="graph-placeholder"><i data-lucide="folder-search"></i><span>No investigation files found in data/investigations.</span></div>';
+    $("graph-subtitle").textContent = "Waiting for saved collection data.";
+    $("entity-inspector").innerHTML = '<div class="inspector-empty"><i data-lucide="folder-search"></i><strong>Nothing to inspect</strong><span>Saved JSON investigations will appear in this workspace.</span></div>';
+    $("investigation-status").innerHTML = '<span class="status-dot"></span> WAITING';
+    $("conflicts-panel").hidden = true;
+    $("graph-legend").innerHTML = "";
+    $("visible-count").textContent = "0 NODES · 0 EDGES";
+    refreshIcons();
+}
+
+function renderInvestigation() {
+    const investigation = state.current;
+    const entities = Object.values(investigation.entities || {});
+    const relationships = Object.values(investigation.relationships || {});
+    $("breadcrumb-target").textContent = investigation.target || "Investigation";
+    $("target-title").textContent = investigation.target || "Untitled investigation";
+    $("target-meta").textContent = `Created ${investigation.created_at || "unknown"} · ID ${investigation.id}`;
+    $("entity-total").textContent = entities.length.toLocaleString();
+    $("relationship-total").textContent = relationships.length.toLocaleString();
+    $("conflict-total").textContent = (investigation.conflicts || []).length.toLocaleString();
+    $("investigation-status").innerHTML = `<span class="status-dot"></span> ${escapeHtml(String(investigation.status || "UNKNOWN").toUpperCase())}`;
+    $("graph-subtitle").textContent = `${entities.length.toLocaleString()} entities connected by ${relationships.length.toLocaleString()} relationships`;
+
+    const maxDepth = Math.max(0, ...entities.map(entity => Number(entity.depth || 0)));
+    $("depth-filter").innerHTML = '<option value="all">All</option>' + Array.from({ length: maxDepth + 1 }, (_, depth) => `<option value="${depth}">${depth}</option>`).join("");
+    $("depth-filter").value = "all";
+    $("entity-search").value = "";
+    $("hide-certificates").checked = true;
+    state.selectedEntityId = null;
+    renderFilteredGraph();
+    renderConflicts();
+    renderInspector(null);
+}
+
+function getFilters() {
+    return {
+        hideCertificates: $("hide-certificates").checked,
+        maxDepth: $("depth-filter").value,
+        search: $("entity-search").value
+    };
+}
+
+function renderFilteredGraph() {
+    if (!state.current) return;
+    const filtered = prepareGraphData(state.current, getFilters());
+    const colors = state.themeConfig?.entity_colors || fallbackColors;
+    state.graph = renderGraph($("graph-canvas"), filtered.entities, filtered.relationships, colors, renderInspector);
+    $("visible-count").textContent = `${filtered.entities.length} NODES · ${filtered.relationships.length} EDGES`;
+    renderLegend(filtered.entities);
+    if (state.selectedEntityId && filtered.entities.some(entity => entity.id === state.selectedEntityId)) {
+        renderInspector(state.selectedEntityId);
+    } else {
+        state.selectedEntityId = null;
+        renderInspector(null);
+    }
+    refreshIcons();
+}
+
+function renderLegend(entities) {
+    const types = [...new Set(entities.map(entity => entity.type))].sort();
+    const colors = state.themeConfig?.entity_colors || fallbackColors;
+    $("graph-legend").innerHTML = types.map(type => `
+        <span class="legend-item"><span class="legend-dot" style="background:${colors[type] || "#89949d"}"></span>${escapeHtml(type)}</span>
+    `).join("");
+}
+
+function renderInspector(entityId) {
+    state.selectedEntityId = entityId;
+    if (!entityId || !state.current) {
+        $("entity-inspector").innerHTML = '<div class="inspector-empty"><i data-lucide="mouse-pointer-2"></i><strong>No entity selected</strong><span>Choose a node in the graph to inspect its properties and evidence.</span></div>';
+        refreshIcons();
+        return;
+    }
+    const entity = state.current.entities?.[entityId];
+    if (!entity) return;
+    const color = (state.themeConfig?.entity_colors || fallbackColors)[entity.type] || "#89949d";
+    const icon = entityIcon[entity.type] || "circle";
+    const related = Object.values(state.current.relationships || {}).filter(rel => rel.source === entityId || rel.target === entityId);
+    const attributes = entity.attributes || {};
+    const extensions = entity.extensions || {};
+    const evidence = entity.evidence || [];
+
+    const rows = object => Object.entries(object).map(([key, value]) => `
+        <div class="detail-row"><span class="detail-key">${escapeHtml(key.replaceAll("_", " "))}</span><span class="detail-value">${escapeHtml(formatValue(value))}</span></div>
+    `).join("");
+
+    $("entity-inspector").innerHTML = `
+        <div class="entity-type-label" style="color:${color}"><i data-lucide="${icon}"></i>${escapeHtml(entity.type)} · DEPTH ${Number(entity.depth || 0)}</div>
+        <div class="entity-name">${escapeHtml(entity.name)}</div>
+        <div class="entity-id">${escapeHtml(entity.id)}</div>
+        <section class="detail-section"><div class="detail-section-title">ATTRIBUTES <span>${Object.keys(attributes).length}</span></div>${rows(attributes) || '<div class="empty-note">No attributes recorded.</div>'}</section>
+        <section class="detail-section"><div class="detail-section-title">EXTENSIONS <span>${Object.keys(extensions).length}</span></div>${rows(extensions) || '<div class="empty-note">No extensions recorded.</div>'}</section>
+        <section class="detail-section"><div class="detail-section-title">RELATIONSHIPS <span>${related.length}</span></div>
+            ${related.map(rel => {
+                const outgoing = rel.source === entityId;
+                const other = state.current.entities?.[outgoing ? rel.target : rel.source];
+                return `<div class="detail-row"><span class="detail-key">${outgoing ? "OUT" : "IN"} · ${escapeHtml(rel.type)}</span><span class="detail-value">${escapeHtml(other?.name || (outgoing ? rel.target : rel.source))}</span></div>`;
+            }).join("") || '<div class="empty-note">No relationships recorded.</div>'}
+        </section>
+        <section class="detail-section"><div class="detail-section-title">EVIDENCE <span>${evidence.length}</span></div>
+            ${evidence.map(item => `<div class="evidence-item"><div class="evidence-source">${escapeHtml(item.source || "Unknown source")}</div><div class="evidence-method">${escapeHtml(item.method || "Collection")}</div>${item.url ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">Open source ↗</a>` : ""}</div>`).join("") || '<div class="empty-note">No evidence records.</div>'}
+        </section>`;
+    refreshIcons();
+}
+
+function renderConflicts() {
+    const conflicts = state.current?.conflicts || [];
+    $("conflicts-panel").hidden = conflicts.length === 0;
+    $("conflicts-count").textContent = conflicts.length;
+    $("conflicts-list").innerHTML = conflicts.map(conflict => `
+        <div class="conflict-item">
+            <div class="conflict-title">${escapeHtml(conflict.field || conflict.kind || "Data conflict")} · ${escapeHtml(conflict.entity_id || "")}</div>
+            <div class="conflict-values">
+                <div class="conflict-value"><span>EXISTING VALUE</span>${escapeHtml(formatValue(conflict.existing_value))}</div>
+                <div class="conflict-value"><span>INCOMING VALUE</span>${escapeHtml(formatValue(conflict.incoming_value))}</div>
+            </div>
+        </div>
+    `).join("");
+}
+
+$("refresh-button").addEventListener("click", loadInvestigations);
+$("reload-button").addEventListener("click", loadInvestigations);
+$("fit-button").addEventListener("click", fitGraph);
+$("zoom-in-button").addEventListener("click", () => zoomGraph(1.2));
+$("zoom-out-button").addEventListener("click", () => zoomGraph(0.82));
+$("theme-button").addEventListener("click", cycleTheme);
+$("hide-certificates").addEventListener("change", renderFilteredGraph);
+$("depth-filter").addEventListener("change", renderFilteredGraph);
+$("entity-search").addEventListener("input", () => {
+    renderFilteredGraph();
+    const query = $("entity-search").value.trim().toLowerCase();
+    if (!query) clearFocus();
+});
+loadThemeConfig().finally(() => loadInvestigations().then(refreshIcons));
