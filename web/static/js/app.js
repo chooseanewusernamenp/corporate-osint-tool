@@ -30,9 +30,36 @@ function escapeHtml(value) {
 }
 
 function formatValue(value) {
-    if (value === null || value === undefined || value === "") return "—";
-    if (typeof value === "object") return JSON.stringify(value, null, 2);
+    if (value === null || value === undefined || value === "") return "Not provided";
+    if (Array.isArray(value)) return value;
+    if (typeof value === "object") return value;
     return String(value);
+}
+
+function renderStructuredValue(value) {
+    if (value === null || value === undefined || value === "") {
+        return '<span class="value-empty">Not provided</span>';
+    }
+    if (Array.isArray(value)) {
+        if (!value.length) return '<span class="value-empty">Empty list</span>';
+        if (value.every(item => item === null || ["string", "number", "boolean"].includes(typeof item))) {
+            return '<div class="value-chips">' + value.map(item =>
+                '<span class="value-chip">' + escapeHtml(item ?? "Not provided") + '</span>'
+            ).join("") + '</div>';
+        }
+        return '<div class="value-object-list">' + value.map(item =>
+            '<div class="value-object-card">' + renderStructuredValue(item) + '</div>'
+        ).join("") + '</div>';
+    }
+    if (typeof value === "object") {
+        const entries = Object.entries(value);
+        if (!entries.length) return '<span class="value-empty">No details</span>';
+        return '<dl class="value-properties">' + entries.map(([key, item]) =>
+            '<div class="value-property"><dt>' + escapeHtml(key.replaceAll("_", " ")) +
+            '</dt><dd>' + renderStructuredValue(item) + '</dd></div>'
+        ).join("") + '</dl>';
+    }
+    return '<span class="value-text">' + escapeHtml(value) + '</span>';
 }
 
 function refreshIcons() {
@@ -234,7 +261,7 @@ function renderInspector(entityId) {
     const evidence = entity.evidence || [];
 
     const rows = object => Object.entries(object).map(([key, value]) => `
-        <div class="detail-row"><span class="detail-key">${escapeHtml(key.replaceAll("_", " "))}</span><span class="detail-value">${escapeHtml(formatValue(value))}</span></div>
+        <div class="detail-row"><span class="detail-key">${escapeHtml(key.replaceAll("_", " "))}</span><div class="detail-value">${renderStructuredValue(value)}</div></div>
     `).join("");
 
     $("entity-inspector").innerHTML = `
