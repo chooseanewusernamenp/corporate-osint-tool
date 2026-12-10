@@ -46,7 +46,22 @@ export function prepareGraphData(investigation, filters) {
     return { entities: visibleEntities, relationships: visibleRelationships };
 }
 
-export function renderGraph(container, entities, relationships, colors = {}, onSelect = () => {}, mode = "relationships", targetName = "") {
+function makeIconData(type, color) {
+    const icons = {
+        Organization: '<path d="M4 20V7l8-4 8 4v13M2 20h20M9 20v-5h6v5M8 9h.01M12 9h.01M16 9h.01"/>',
+        Person: '<circle cx="12" cy="8" r="3.5"/><path d="M5 21c.5-4 3-6 7-6s6.5 2 7 6"/>',
+        Domain: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+        IP: '<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/>',
+        DNSRecord: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="7" cy="6" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="7" cy="18" r="1"/>',
+        Location: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
+        Document: '<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/>',
+        Product: '<path d="m12 3 9 5-9 5-9-5 9-5ZM3 8v9l9 5 9-5V8M12 13v9"/>'
+    };
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + (icons[type] || icons.Document) + '</svg>';
+    return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+}
+
+export function renderGraph(container, entities, relationships, colors = {}, onSelect = () => {}) {
     if (cy) { cy.destroy(); cy = null; }
     container.innerHTML = "";
     if (!entities.length) {
@@ -56,154 +71,87 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
 
     const palette = { ...DEFAULT_COLORS, ...colors };
     const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text").trim() || "#e5ebef";
-    const grouped = mode === "types";
-    const normalizeName = value => String(value || "").trim().toLowerCase().replace(/\\s+/g, " ");
-    const wantedTarget = normalizeName(targetName);
-    const exactTarget = entities.find(entity =>
-        entity.type === "Organization" && normalizeName(entity.name) === wantedTarget
-    );
-    const depthZeroOrganizations = entities.filter(entity =>
-        entity.type === "Organization" && Number(entity.depth || 0) === 0
-    );
-    const fallbackRoots = entities.filter(entity => Number(entity.depth || 0) === 0);
-    const rootEntities = exactTarget
-        ? [exactTarget]
-        : depthZeroOrganizations.length
-            ? [depthZeroOrganizations[0]]
-            : fallbackRoots.length
-                ? [fallbackRoots[0]]
-                : [entities.reduce((best, entity) =>
-                    Number(entity.depth || 0) < Number(best.depth || 0) ? entity : best
-                , entities[0])];
-    const rootIds = new Set(rootEntities.map(entity => entity.id));
-    const groupedEntities = entities.filter(entity => !rootIds.has(entity.id));
-    const typeNames = [...new Set(groupedEntities.map(entity => entity.type))].sort();
-    const entitiesByType = Object.fromEntries(typeNames.map(type => [
-        type,
-        groupedEntities.filter(entity => entity.type === type)
-            .sort((a, b) => String(a.name || a.id).localeCompare(String(b.name || b.id)))
-    ]));
+    const degree = new Map(entities.map(entity => [entity.id, 0]));
+    relationships.forEach(rel => {
+        degree.set(rel.source, (degree.get(rel.source) || 0) + 1);
+        degree.set(rel.target, (degree.get(rel.target) || 0) + 1);
+    });
+    const target = entities.find(entity => entity.type === "Organization" && Number(entity.depth || 0) === 0)
+        || entities.find(entity => Number(entity.depth || 0) === 0)
+        || entities[0];
 
-    // In type mode, assign explicit coordinates. A preset layout avoids the
-    // unpredictable overlap and edge-driven positioning of force layouts.
-    const positions = new Map();
-    if (grouped) {
-        const columnGap = 320;
-        const centerOffset = (typeNames.length - 1) * columnGap / 2;
-        const rootGap = 260;
-        rootEntities.forEach((root, index) => {
-            positions.set(root.id, {
-                x: (index - (rootEntities.length - 1) / 2) * rootGap,
-                y: -260
-            });
-        });
-        typeNames.forEach((type, index) => {
-            const x = index * columnGap - centerOffset;
-            positions.set("__type_branch__" + type, { x, y: -90 });
-            entitiesByType[type].forEach((entity, entityIndex) => {
-                positions.set(entity.id, { x, y: 80 + entityIndex * 115 });
-            });
-        });
-    }
-
-    const nodeElements = entities.map(entity => ({
-        data: {
-            id: entity.id, label: entity.name || entity.id, entityType: entity.type,
-            depth: entity.depth || 0, color: palette[entity.type] || "#89949d",
-            shape: NODE_SHAPES[entity.type] || "ellipse",
-            size: entity.type === "Organization" ? 40 : entity.type === "IP" ? 15 : entity.type === "DNSRecord" ? 17 : Number(entity.depth || 0) === 0 ? 36 : 27
-        },
-        ...(grouped ? { position: positions.get(entity.id) } : {})
-    }));
-
-    const typeNodes = grouped ? typeNames.map(type => ({
-        data: {
-            id: "__type_branch__" + type, label: type.toUpperCase(), isTypeBranch: true,
-            color: palette[type] || "#89949d", entityType: type
-        },
-        position: positions.get("__type_branch__" + type)
-    })) : [];
-
-    const hierarchyEdges = [];
-    if (grouped) {
-        typeNames.forEach(type => {
-            const typeId = "__type_branch__" + type;
-            rootEntities.forEach(root => hierarchyEdges.push({
-                data: {
-                    id: "__hierarchy_root_" + encodeURIComponent(root.id) + "_" + type,
-                    source: root.id, target: typeId
-                },
-                classes: "hierarchy-edge"
-            }));
-            entitiesByType[type].forEach(entity => hierarchyEdges.push({
-                data: {
-                    id: "__hierarchy_type_" + type + "_" + encodeURIComponent(entity.id),
-                    source: typeId, target: entity.id
-                },
-                classes: "hierarchy-edge"
-            }));
-        });
-    }
-
-    // The type view intentionally excludes real relationships. They belong
-    // in the connection view; drawing both sets creates the visual hairball.
-    const realEdges = grouped ? [] : relationships.map(rel => ({
+    const nodeElements = entities.map(entity => {
+        const color = palette[entity.type] || "#89949d";
+        const isTarget = entity.id === target.id;
+        const prominence = isTarget ? 50 : Math.min(42, 30 + Math.min(12, degree.get(entity.id) || 0));
+        return {
+            data: {
+                id: entity.id, label: entity.name || entity.id, entityType: entity.type,
+                color, icon: makeIconData(entity.type, color),
+                size: prominence, isTarget
+            }
+        };
+    });
+    const edgeElements = relationships.map(rel => ({
         data: { id: rel.id, source: rel.source, target: rel.target, label: rel.type || "" }
     }));
 
     cy = window.cytoscape({
         container,
-        elements: [...nodeElements, ...typeNodes, ...realEdges, ...hierarchyEdges],
+        elements: [...nodeElements, ...edgeElements],
         minZoom: 0.025, maxZoom: 3, wheelSensitivity: 0.16,
         style: [
             { selector: "node", style: {
-                "background-color": "data(color)", "background-opacity": 0.17,
-                "border-color": "data(color)", "border-width": 1.5,
+                "width": "data(size)", "height": "data(size)",
+                "shape": "ellipse", "background-color": "transparent",
+                "background-opacity": 0, "background-image": "data(icon)",
+                "background-fit": "contain", "background-width": "72%", "background-height": "72%",
+                "border-width": 1.5, "border-color": "data(color)",
                 "label": "data(label)", "color": textColor,
-                "font-family": "Manrope, sans-serif", "font-size": 10, "font-weight": 600,
-                "text-wrap": "wrap", "text-max-width": 180,
-                "text-valign": "bottom", "text-halign": "center", "text-margin-y": 8,
-                "width": "data(size)", "height": "data(size)", "shape": "data(shape)"
+                "font-family": "Manrope, sans-serif", "font-size": 9, "font-weight": 600,
+                "text-wrap": "ellipsis", "text-max-width": 125,
+                "text-valign": "bottom", "text-halign": "center", "text-margin-y": 7,
+                "text-background-color": "data(color)", "text-background-opacity": 0,
+                "text-outline-width": 0
             }},
-            { selector: 'node[entityType = "IP"]', style: { "label": "", "border-width": 1, "background-opacity": 0.3 } },
-            { selector: 'node[entityType = "DNSRecord"]', style: { "label": "", "border-width": 1, "background-opacity": 0.22 } },
-            { selector: "node[isTypeBranch]", style: {
-                "shape": "round-rectangle", "width": 150, "height": 42,
-                "background-color": "data(color)", "background-opacity": 0.15,
-                "border-color": "data(color)", "border-width": 1.4,
-                "label": "data(label)", "font-size": 10, "font-weight": 800,
-                "text-valign": "center", "text-halign": "center", "text-margin-y": 0
+            { selector: "node[?isTarget]", style: {
+                "width": 54, "height": 54, "border-width": 2.5,
+                "background-color": "data(color)", "background-opacity": 0.1,
+                "underlay-color": "data(color)", "underlay-opacity": 0.12, "underlay-padding": 7,
+                "font-size": 11, "font-weight": 800, "text-max-width": 180
             }},
-            { selector: ".hierarchy-edge", style: {
-                "width": 1.5, "line-color": "#748593", "target-arrow-color": "#748593",
-                "target-arrow-shape": "triangle", "arrow-scale": 0.7,
-                "curve-style": "straight", "opacity": 0.7
+            { selector: 'node[entityType = "DNSRecord"]', style: {
+                "width": 25, "height": 25, "border-width": 1, "opacity": 0.72,
+                "text-opacity": 0
+            }},
+            { selector: 'node[entityType = "IP"]', style: {
+                "width": 28, "height": 28, "border-width": 1.1
             }},
             { selector: "edge", style: {
-                "width": 1, "line-color": "#657482", "target-arrow-color": "#8293a0",
-                "target-arrow-shape": "triangle", "curve-style": "bezier",
-                "arrow-scale": 0.6, "opacity": 0.42
+                "width": 1.1, "line-color": "#82909b",
+                "target-arrow-color": "#82909b", "target-arrow-shape": "triangle",
+                "arrow-scale": 0.55, "curve-style": "bezier", "opacity": 0.42
             }},
-            { selector: "edge:selected", style: { "line-color": "#d0dbe2", "target-arrow-color": "#d0dbe2", "width": 2 } },
-            { selector: "node:selected", style: { "border-width": 3, "background-opacity": 0.5 } }
+            { selector: "edge:selected", style: {
+                "line-color": "#d0dbe2", "target-arrow-color": "#d0dbe2",
+                "width": 2.2, "opacity": 0.9
+            }},
+            { selector: "node:selected", style: {
+                "border-width": 3, "border-color": "#f0f4f6",
+                "underlay-opacity": 0.2, "underlay-padding": 9
+            }}
         ]
     });
 
-    if (grouped) {
-        cy.layout({ name: "preset", fit: true, padding: 95, animate: "end", animationDuration: 350 }).run();
-    } else {
-        cy.layout({
-            name: "cose", animate: "end", animationDuration: 500,
-            nodeRepulsion: 28000, idealEdgeLength: 210, edgeElasticity: 70,
-            nodeOverlap: 45, componentSpacing: 180, gravity: 0.05,
-            numIter: 1000, padding: 85, nodeDimensionsIncludeLabels: true
-        }).run();
-    }
+    cy.layout({
+        name: "cose", animate: "end", animationDuration: 650,
+        nodeRepulsion: 18000, idealEdgeLength: 145, edgeElasticity: 85,
+        nodeOverlap: 35, componentSpacing: 150, gravity: 0.12,
+        numIter: 1200, padding: 70, nodeDimensionsIncludeLabels: true,
+        randomize: true
+    }).run();
 
-    cy.on("tap", "node", event => {
-        if (event.target.data("isTypeBranch")) return;
-        onSelect(event.target.id());
-    });
+    cy.on("tap", "node", event => onSelect(event.target.id()));
     cy.on("tap", event => { if (event.target === cy) onSelect(null); });
     return cy;
 }
