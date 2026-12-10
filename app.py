@@ -87,12 +87,16 @@ selected_relationship_types = st.sidebar.multiselect(
 )
 
 max_depth = max((entity.depth for entity in all_entities), default=0)
-selected_max_depth = st.sidebar.slider(
-    "Maximum depth",
-    min_value=0,
-    max_value=max_depth,
-    value=max_depth,
-)
+if max_depth > 0:
+    selected_max_depth = st.sidebar.slider(
+        "Maximum depth",
+        min_value=0,
+        max_value=max_depth,
+        value=max_depth,
+    )
+else:
+    selected_max_depth = 0
+    st.sidebar.caption("Maximum depth: 0")
 
 hide_certificates = st.sidebar.checkbox(
     "Hide Certificate Transparency results",
