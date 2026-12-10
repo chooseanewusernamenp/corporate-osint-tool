@@ -1,0 +1,24 @@
+:root {
+    color-scheme: dark;
+    --bg: #111820;
+    --sidebar: #10161d;
+    --topbar: #121a22;
+    --panel: #17212b;
+    --panel-raised: #1d2a36;
+    --input: #111a23;
+    --selected: #1b2b38;
+    --border: #293743;
+    --border-strong: #3a4b59;
+    --border-soft: #22303b;
+    --text: #e5ebef;
+    --text-secondary: #a7b3bd;
+    --muted: #71808d;
+    --accent: #82aeca;
+    --accent-dim: #304d61;
+    --success: #7fb89b;
+    --graph-bg: #141d26;
+    --graph-dot: #2a3945;
+    --radius: 8px;
+    --font-ui: "Manrope", sans-serif;
+    --font-mono: "DM Mono", monospace;
+}

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111820">
+    <title>Corporate OSINT Tool</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link id="theme-stylesheet" rel="stylesheet" href="/static/themes/graphite.css">
+    <link rel="stylesheet" href="/static/css/style.css?v=20261210-2">
+    <script src="https://unpkg.com/cytoscape@3.30.4/dist/cytoscape.min.js"></script>
+    <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <div class="brand-mark"><i data-lucide="orbit"></i></div>
+                <div>
+                    <div class="brand-name">FIELDNOTE<span> / OSINT</span></div>
+                    <div class="brand-subtitle">CORPORATE INTELLIGENCE</div>
+                </div>
+            </div>
+
+            <div class="sidebar-section">
+                <div class="section-heading">WORKSPACE</div>
+                <button class="nav-item active" type="button">
+                    <i data-lucide="network"></i><span>Investigations</span>
+                </button>
+                <button class="nav-item" id="refresh-button" type="button">
+                    <i data-lucide="refresh-cw"></i><span>Refresh data</span>
+                </button>
+            </div>
+
+            <div class="sidebar-section investigation-section">
+                <div class="section-heading section-heading-row">
+                    <span>SAVED INVESTIGATIONS</span>
+                    <span class="count-pill" id="investigation-count">0</span>
+                </div>
+                <div id="investigation-list" class="investigation-list">
+                    <div class="empty-note">Loading investigations…</div>
+                </div>
+            </div>
+
+            <div class="sidebar-bottom">
+                <div class="connection-indicator"><span class="status-dot"></span> LOCAL INSTANCE</div>
+                <div class="sidebar-version">CORPORATE OSINT TOOL · 0.1</div>
+            </div>
+        </aside>
+
+        <main class="main-area">
+            <header class="topbar">
+                <div class="breadcrumb"><span>WORKSPACE</span><i data-lucide="chevron-right"></i><strong id="breadcrumb-target">No investigation selected</strong></div>
+                <div class="topbar-actions">
+                    <span class="local-label"><i data-lucide="shield-check"></i> LOCAL DATA</span>
+                    <button class="icon-button" id="theme-button" type="button" title="Switch theme"><i data-lucide="palette"></i></button>
+                    <button class="icon-button" id="reload-button" type="button" title="Reload"><i data-lucide="refresh-cw"></i></button>
+                </div>
+            </header>
+
+            <section class="workspace">
+                <div class="workspace-heading">
+                    <div>
+                        <div class="eyebrow">INVESTIGATION OVERVIEW</div>
+                        <h1 id="target-title">Select an investigation</h1>
+                        <div class="meta-line" id="target-meta">Saved collection data will appear here.</div>
+                    </div>
+                    <div class="workspace-status" id="investigation-status"><span class="status-dot"></span> WAITING</div>
+                </div>
+
+                <section class="launch-panel panel">
+                    <div class="panel-header">
+                        <div><div class="panel-title">NEW INVESTIGATION</div><div class="panel-subtitle">Start collection without leaving the workspace.</div></div>
+                        <span class="inspector-mark"><i data-lucide="scan-search"></i></span>
+                    </div>
+                    <form id="investigation-form" class="launch-form">
+                        <label>Organization name<input id="input-organization" name="organization_name" placeholder="e.g. Telenor ASA"></label>
+                        <label>Registration number<input id="input-registration" name="registration_number" placeholder="Optional"></label>
+                        <label>Domain<input id="input-domain" name="domain" placeholder="example.com"></label>
+                        <label>Country<select id="input-country" name="country"><option value="">Automatic (GB + NO)</option><option value="GB">United Kingdom</option><option value="NO">Norway</option></select></label>
+                        <button class="launch-button" type="submit"><i data-lucide="play"></i> START INVESTIGATION</button>
+                    </form>
+                    <div id="candidate-picker" class="candidate-picker" hidden></div>
+                    <div id="launch-status" class="launch-status" role="status"></div>
+                    <div id="progress-panel" class="progress-panel" hidden>
+                        <div class="progress-heading"><span id="progress-label">Preparing investigation…</span><span id="progress-counts">0 NODES · 0 EDGES</span></div>
+                        <div class="progress-track"><span class="progress-bar"></span></div>
+                        <div class="progress-footer"><span id="progress-detail">Waiting for collector</span><button id="cancel-investigation" class="cancel-button" type="button">STOP INVESTIGATION</button></div>
+                    </div>
+                </section>
+
+                <div class="metrics-row">
+                    <div class="metric-card"><span class="metric-label">ENTITIES</span><strong id="entity-total">—</strong><span class="metric-icon"><i data-lucide="circle-dot"></i></span></div>
+                    <div class="metric-card"><span class="metric-label">RELATIONSHIPS</span><strong id="relationship-total">—</strong><span class="metric-icon"><i data-lucide="git-branch"></i></span></div>
+                    <div class="metric-card"><span class="metric-label">DATA CONFLICTS</span><strong id="conflict-total">—</strong><span class="metric-icon"><i data-lucide="layers"></i></span></div>
+                </div>
+
+                <div class="content-grid">
+                    <section class="graph-panel panel">
+                        <div class="panel-header">
+                            <div>
+                                <div class="panel-title" id="graph-title">GRAPH BY CONNECTIONS</div>
+                                <div class="panel-subtitle" id="graph-subtitle">Select a saved investigation to inspect its entity network.</div>
+                            </div>
+                            <div class="graph-actions">
+                                <button class="small-icon-button" id="fit-button" title="Fit graph"><i data-lucide="maximize"></i></button>
+                                <button class="small-icon-button" id="zoom-in-button" title="Zoom in"><i data-lucide="plus"></i></button>
+                                <button class="small-icon-button" id="zoom-out-button" title="Zoom out"><i data-lucide="minus"></i></button>
+                            </div>
+                        </div>
+                        <div class="graph-toolbar">
+                        <label class="search-box"><i data-lucide="search"></i><input id="entity-search" type="search" placeholder="Find an entity…"></label>
+                            <details class="type-filter"><summary><i data-lucide="sliders-horizontal"></i> TYPES</summary><div id="type-filter-options" class="type-filter-options"></div></details>
+                            <label class="toggle-control"><input id="hide-certificates" type="checkbox" checked><span class="toggle-track"></span><span>Hide CT results</span></label>
+                            <label class="depth-control"><span>IPS</span><select id="ip-filter"><option value="hide" selected>Hide</option><option value="main">Main 12</option><option value="all">All</option></select></label>
+                            <label class="depth-control"><span>DEPTH</span><select id="depth-filter"><option value="all">All</option></select></label>
+                        </div>
+                        <div id="graph-canvas" class="graph-canvas">
+                            <div class="graph-placeholder"><i data-lucide="workflow"></i><span>Your investigation graph will appear here.</span></div>
+                        </div>
+                        <div class="graph-footer">
+                            <div class="legend" id="graph-legend"></div>
+                            <div class="graph-count" id="visible-count">0 NODES · 0 EDGES</div>
+                        </div>
+                    </section>
+
+                    <aside class="details-panel panel">
+                        <div class="panel-header">
+                            <div>
+                                <div class="panel-title">ENTITY INSPECTOR</div>
+                                <div class="panel-subtitle">Selected node details</div>
+                            </div>
+                            <span class="inspector-mark"><i data-lucide="scan-search"></i></span>
+                        </div>
+                        <div id="entity-inspector" class="inspector-content">
+                            <div class="inspector-empty"><i data-lucide="mouse-pointer-2"></i><strong>No entity selected</strong><span>Choose a node in the graph to inspect its properties and evidence.</span></div>
+                        </div>
+                    </aside>
+                </div>
+
+                <section class="conflicts-panel panel" id="conflicts-panel" hidden>
+                    <div class="panel-header">
+                        <div>
+                            <div class="panel-title">PRESERVED DATA CONFLICTS</div>
+                            <div class="panel-subtitle">Different source values retained during normalization.</div>
+                        </div>
+                        <span class="count-pill" id="conflicts-count">0</span>
+                    </div>
+                    <div id="conflicts-list" class="conflicts-list"></div>
+                </section>
+            </section>
+        </main>
+    </div>
+    <script type="module" src="/static/js/app.js?v=20261210-3"></script>
+</body>
+</html>
