@@ -37,7 +37,7 @@ export function prepareGraphData(investigation, filters) {
 
     let visibleEntities = entities.filter(entity => {
         if (Number(entity.depth || 0) > maxDepth) return false;
-        if (allowedTypes.size && !allowedTypes.has(entity.type)) return false;
+        if (filters.entityTypes && !allowedTypes.has(entity.type)) return false;
         if (filters.hideCertificates && isCertificateOnlyDomain(entity)) return false;
         if (query && !String(entity.name || "").toLowerCase().includes(query)
             && !String(entity.id || "").toLowerCase().includes(query)) return false;
