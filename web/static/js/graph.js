@@ -5,14 +5,9 @@ const DEFAULT_COLORS = {
 };
 
 const NODE_SHAPES = {
-    Organization: "round-rectangle",
-    Person: "ellipse",
-    Domain: "diamond",
-    IP: "ellipse",
-    DNSRecord: "rectangle",
-    Location: "star",
-    Document: "cut-rectangle",
-    Product: "triangle"
+    Organization: "round-rectangle", Person: "ellipse", Domain: "diamond",
+    IP: "ellipse", DNSRecord: "rectangle", Location: "star",
+    Document: "cut-rectangle", Product: "triangle"
 };
 
 let cy = null;
@@ -44,31 +39,42 @@ export function prepareGraphData(investigation, filters) {
     return { entities: visibleEntities, relationships: visibleRelationships };
 }
 
-export function renderGraph(container, entities, relationships, colors = {}, onSelect = () => {}) {
+export function renderGraph(container, entities, relationships, colors = {}, onSelect = () => {}, mode = "relationships") {
     if (cy) { cy.destroy(); cy = null; }
     container.innerHTML = "";
     if (!entities.length) {
         container.innerHTML = '<div class="graph-placeholder"><span>No entities match the current filters.</span></div>';
         return null;
     }
+
     const palette = { ...DEFAULT_COLORS, ...colors };
     const textColor = getComputedStyle(document.documentElement).getPropertyValue("--text").trim() || "#e5ebef";
-    const elements = [
-        ...entities.map(entity => ({
-            data: {
-                id: entity.id, label: entity.name || entity.id, entityType: entity.type,
-                depth: entity.depth || 0, color: palette[entity.type] || "#89949d",
-                shape: NODE_SHAPES[entity.type] || "ellipse",
-                size: entity.type === "Organization" ? 38
-                    : entity.type === "IP" ? 15
-                    : entity.type === "DNSRecord" ? 17
-                    : Number(entity.depth || 0) === 0 ? 32 : 24
-            }
-        })),
-        ...relationships.map(rel => ({ data: { id: rel.id, source: rel.source, target: rel.target, label: rel.type || "" } }))
-    ];
+    const typeGroups = [...new Set(entities.map(entity => entity.type))].sort();
+    const grouped = mode === "types";
+    const groupElements = grouped ? typeGroups.map(type => ({
+        data: { id: `__type_group__${type}`, label: type, isGroup: true, color: palette[type] || "#89949d" }
+    })) : [];
+
+    const nodeElements = entities.map(entity => {
+        const data = {
+            id: entity.id, label: entity.name || entity.id, entityType: entity.type,
+            depth: entity.depth || 0, color: palette[entity.type] || "#89949d",
+            shape: NODE_SHAPES[entity.type] || "ellipse",
+            size: entity.type === "Organization" ? 38
+                : entity.type === "IP" ? 15
+                : entity.type === "DNSRecord" ? 17
+                : Number(entity.depth || 0) === 0 ? 32 : 24
+        };
+        if (grouped) data.parent = `__type_group__${entity.type}`;
+        return { data };
+    });
+    const edgeElements = relationships.map(rel => ({
+        data: { id: rel.id, source: rel.source, target: rel.target, label: rel.type || "" }
+    }));
+
     cy = window.cytoscape({
-        container, elements, minZoom: 0.06, maxZoom: 3, wheelSensitivity: 0.18,
+        container, elements: [...groupElements, ...nodeElements, ...edgeElements],
+        minZoom: 0.06, maxZoom: 3, wheelSensitivity: 0.18,
         style: [
             { selector: "node", style: {
                 "background-color": "data(color)", "background-opacity": 0.16,
@@ -85,6 +91,14 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
             { selector: 'node[entityType = "DNSRecord"]', style: {
                 "label": "", "border-width": 1, "background-opacity": 0.22
             }},
+            { selector: 'node[isGroup = true]', style: {
+                "background-color": "data(color)", "background-opacity": 0.035,
+                "border-color": "data(color)", "border-width": 1,
+                "border-style": "dashed", "shape": "round-rectangle",
+                "padding": 24, "label": "data(label)", "color": textColor,
+                "font-size": 11, "font-weight": 700, "text-valign": "top",
+                "text-halign": "center", "text-margin-y": 8, "z-compound-depth": "bottom"
+            }},
             { selector: "node:selected", style: { "border-width": 3, "background-opacity": 0.5 } },
             { selector: "edge", style: {
                 "width": 1, "line-color": "#657482", "target-arrow-color": "#8293a0",
@@ -94,16 +108,22 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
             { selector: "edge:selected", style: { "line-color": "#d0dbe2", "target-arrow-color": "#d0dbe2", "width": 2 } }
         ],
         layout: {
-            name: "cose", animate: "end", animationDuration: 350,
-            nodeRepulsion: 7800, idealEdgeLength: 115, edgeElasticity: 85,
-            gravity: 0.2, numIter: 400, padding: 35
+            name: "cose", animate: "end", animationDuration: 400,
+            nodeRepulsion: grouped ? 12500 : 10500,
+            idealEdgeLength: grouped ? 155 : 145,
+            edgeElasticity: 85, gravity: grouped ? 0.12 : 0.16,
+            nestingFactor: 1.25, numIter: 450, padding: 48
         }
     });
-    cy.on("tap", "node", event => onSelect(event.target.id()));
+    cy.on("tap", "node", event => {
+        if (event.target.data("isGroup")) return;
+        onSelect(event.target.id());
+    });
     cy.on("tap", event => { if (event.target === cy) onSelect(null); });
     return cy;
 }
-export function fitGraph() { if (cy) cy.fit(undefined, 45); }
+
+export function fitGraph() { if (cy) cy.fit(undefined, 55); }
 export function zoomGraph(factor) {
     if (cy) cy.zoom({ level: cy.zoom() * factor, renderedPosition: { x: cy.width()/2, y: cy.height()/2 } });
 }
