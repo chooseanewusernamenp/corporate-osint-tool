@@ -152,3 +152,11 @@ h1 { font-size: clamp(20px, 2vw, 26px); letter-spacing: -.04em; margin: 0; font-
 .cancel-button:disabled { opacity:.5; cursor:wait; }
 @media(max-width:900px) { .graph-mode-switch { order:-1; } }
 @media(max-width:620px) { .graph-mode-switch { width:100%; } .graph-mode-switch button { flex:1; } .progress-heading,.progress-footer { align-items:flex-start; flex-direction:column; } }
+
+
+/* Keep long inspector values inside the details panel. */
+.content-grid > *, .details-panel, .inspector-content, .detail-section, .detail-row { min-width: 0; }
+.inspector-content { overflow-x: hidden; }
+.detail-row { grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); }
+.detail-value { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; white-space: pre-wrap; }
+.evidence-item, .evidence-source, .evidence-method { min-width: 0; max-width: 100%; overflow-wrap: anywhere; word-break: break-word; }
