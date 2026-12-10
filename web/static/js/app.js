@@ -266,4 +266,84 @@ $("theme-button").addEventListener("click", cycleTheme);
 $("hide-certificates").addEventListener("change", renderFilteredGraph);
 $("depth-filter").addEventListener("change", renderFilteredGraph);
 $("entity-search").addEventListener("input", renderFilteredGraph);
+
+let pendingCandidates = null;
+let pendingPayload = null;
+
+async function submitInvestigation(payload) {
+    const status = $("launch-status");
+    const button = $("investigation-form").querySelector("button[type=submit]");
+    button.disabled = true;
+    status.textContent = "Resolving target and starting collection…";
+    try {
+        const response = await fetch("/api/investigations", {
+            method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(payload)
+        });
+        const result = await response.json();
+        if (!response.ok) throw new Error(result.detail || "Could not start investigation");
+        if (result.status === "selection_required") {
+            pendingCandidates = result.candidates;
+            pendingPayload = payload;
+            $("candidate-picker").hidden = false;
+            $("candidate-picker").innerHTML = '<strong>Several organizations matched. Select the target:</strong>' +
+                result.candidates.map((candidate,index) => `
+                    <label class="candidate-option"><input type="checkbox" value="${index}" checked>
+                    <span><b>${escapeHtml(candidate.name)}</b><br>${escapeHtml(candidate.country)} · ${escapeHtml(candidate.registration_number)} · ${escapeHtml(candidate.status || "Status unavailable")}<br><small>${escapeHtml(candidate.address || "")}</small></span></label>
+                `).join("") +
+                '<button class="launch-button" id="confirm-candidates" type="button">CONTINUE WITH SELECTED</button>';
+            $("confirm-candidates").addEventListener("click", async () => {
+                const indexes = [...$("candidate-picker").querySelectorAll('input:checked')].map(input => Number(input.value));
+                if (!indexes.length) { status.textContent = "Select at least one candidate."; return; }
+                $("candidate-picker").hidden = true;
+                await submitInvestigation({...pendingPayload, selected_candidates:indexes.map(index => pendingCandidates[index])});
+            });
+            status.textContent = result.warnings?.join(" · ") || "Choose one or more matching organizations.";
+            button.disabled = false;
+            return;
+        }
+        $("candidate-picker").hidden = true;
+        status.textContent = result.warnings?.join(" · ") || "Collection started. The investigation will appear below.";
+        await loadInvestigations();
+        if (result.investigation_id) {
+            await selectInvestigation(result.investigation_id);
+            pollInvestigation(result.investigation_id);
+        }
+    } catch (error) {
+        status.textContent = error.message;
+    } finally {
+        button.disabled = false;
+    }
+}
+
+async function pollInvestigation(id) {
+    const poll = async () => {
+        try {
+            const data = await requestJson(`/api/investigations/${encodeURIComponent(id)}`);
+            state.current = data;
+            renderInvestigation();
+            if (data.status === "running") setTimeout(poll, 1800);
+            else {
+                $("launch-status").textContent = data.status === "completed" ? "Investigation completed and saved." : "Investigation finished with errors. Inspect the saved result.";
+                await loadInvestigations();
+            }
+        } catch (error) { $("launch-status").textContent = error.message; }
+    };
+    setTimeout(poll, 1000);
+}
+
+$("investigation-form").addEventListener("submit", event => {
+    event.preventDefault();
+    const payload = {
+        organization_name: $("input-organization").value.trim() || null,
+        registration_number: $("input-registration").value.trim() || null,
+        domain: $("input-domain").value.trim() || null,
+        country: $("input-country").value || null
+    };
+    if (!payload.organization_name && !payload.registration_number && !payload.domain) {
+        $("launch-status").textContent = "Enter at least one identifier.";
+        return;
+    }
+    submitInvestigation(payload);
+});
+
 loadThemeConfig().finally(() => loadInvestigations().then(refreshIcons));
