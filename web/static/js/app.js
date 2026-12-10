@@ -210,7 +210,8 @@ function renderInspector(entityId) {
     if (!entity) return;
     const color = (state.themeConfig?.entity_colors || fallbackColors)[entity.type] || "#89949d";
     const icon = state.themeConfig?.icons?.[String(entity.type).toLowerCase()] || entityIcon[entity.type] || "circle";
-    const iconMarkup = /^(https?:\\/\\/|\\/static\\/)/i.test(icon)
+    const isImageIcon = icon.startsWith("http://") || icon.startsWith("https://") || icon.startsWith("/static/");
+    const iconMarkup = isImageIcon
         ? `<img class="entity-icon" src="${escapeHtml(icon)}" alt="">`
         : `<i data-lucide="${escapeHtml(icon)}"></i>`;
     const related = Object.values(state.current.relationships || {}).filter(rel => rel.source === entityId || rel.target === entityId);
