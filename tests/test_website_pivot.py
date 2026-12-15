@@ -1,9 +1,11 @@
 import unittest
+from unittest.mock import patch
 
 from core.entity import Entity
 from core.investigation import Investigation
 from engine.pivoting import PivotingEngine
 from collectors.base_collector import CollectorResult
+from collectors.certificate_collector import CertificateCollector
 
 
 class FakeOrganizationCollector:
@@ -46,10 +48,22 @@ class WebsitePivotTests(unittest.TestCase):
         engine = PivotingEngine()
         engine.collectors = {
             "Organization": [FakeOrganizationCollector()],
-            "Domain": [domain_collector]
+            "Domain": [domain_collector, CertificateCollector()]
         }
 
-        engine.run(investigation)
+        with patch.object(
+            CertificateCollector,
+            "collect",
+            autospec=True,
+            return_value=CollectorResult()
+        ) as certificate_collect:
+            engine.run(investigation)
+
+        certificate_collect.assert_called_once()
+        self.assertEqual(
+            certificate_collect.call_args.args[1].name,
+            "www.example.no"
+        )
 
         self.assertIn("domain:www.example.no", investigation.entities)
         domain = investigation.entities["domain:www.example.no"]
