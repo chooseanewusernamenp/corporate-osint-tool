@@ -1,5 +1,6 @@
 from core.entity import Entity
 from core.investigation import Investigation
+from core.normalizer import EntityNormalizer
 from engine.pivoting import PivotingEngine
 from engine.domain_organization_correlator import DomainOrganizationCorrelator
 from storage.json_storage import JSONStorage
