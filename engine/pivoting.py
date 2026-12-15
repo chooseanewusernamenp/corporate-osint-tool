@@ -74,7 +74,10 @@ class PivotingEngine:
                 "primary_website": True
             },
             evidence=list(organization.evidence),
-            depth=organization.depth + 1
+            # A registry-verified primary website is a co-root of the
+            # investigation, like a domain supplied directly by the user.
+            # This gives both entry paths the same collection depth budget.
+            depth=organization.depth
         )
         relationship = Relationship(
             id=f"website:{organization.id}:{domain_id}",
