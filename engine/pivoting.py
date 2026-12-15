@@ -5,6 +5,7 @@ from urllib.parse import urlsplit
 from core.investigation import Investigation
 from core.entity import Entity
 from core.relationship import Relationship
+from core.normalizer import EntityNormalizer
 from collectors.domain_collector import DomainCollector
 from collectors.certificate_collector import CertificateCollector
 from collectors.email_security_collector import EmailSecurityCollector
@@ -40,7 +41,9 @@ class PivotingEngine:
             hostname = urlsplit(value).hostname
             if not hostname:
                 return None
-            hostname = hostname.rstrip(".").encode("idna").decode("ascii").lower()
+            hostname = EntityNormalizer.normalize_primary_domain(hostname)
+            if not hostname:
+                return None
             # Do not turn IP literals, localhost, or single-label intranet
             # names into public Domain entities.
             try:
