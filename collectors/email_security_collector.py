@@ -141,10 +141,9 @@ class EmailSecurityCollector(BaseCollector):
             )
             return result
 
-        # Only inspect the investigation's original domain. Applying the
-        # selector probe to every discovered subdomain creates needless DNS
-        # traffic and a large amount of low-value noise.
-        if entity.depth != 0:
+        # Inspect the original domain and registry-verified primary websites.
+        # Do not probe arbitrary subdomains discovered during pivoting.
+        if entity.depth != 0 and not entity.attributes.get("primary_website"):
             return result
 
         try:
