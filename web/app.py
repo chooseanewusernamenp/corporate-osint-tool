@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, model_validator
 
 from engine.target_resolver import TargetResolver
+from core.normalizer import EntityNormalizer
 from web.runner import run_investigation
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -41,9 +42,7 @@ class InvestigationRequest(BaseModel):
 
 
 def normalize_domain(value):
-    value = (value or "").strip().lower()
-    value = re.sub(r"^https?://", "", value)
-    return value.split("/")[0].split(":")[0].rstrip(".")
+    return EntityNormalizer.normalize_primary_domain(value)
 
 
 def save_progress(investigation_id, progress):
