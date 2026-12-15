@@ -6,6 +6,7 @@ from core.investigation import Investigation
 from engine.pivoting import PivotingEngine
 from collectors.base_collector import CollectorResult
 from collectors.certificate_collector import CertificateCollector
+from core.normalizer import EntityNormalizer
 
 
 class FakeOrganizationCollector:
@@ -62,14 +63,14 @@ class WebsitePivotTests(unittest.TestCase):
         certificate_collect.assert_called_once()
         self.assertEqual(
             certificate_collect.call_args.args[1].name,
-            "www.example.no"
+            "example.no"
         )
 
-        self.assertIn("domain:www.example.no", investigation.entities)
-        domain = investigation.entities["domain:www.example.no"]
+        self.assertIn("domain:example.no", investigation.entities)
+        domain = investigation.entities["domain:example.no"]
         self.assertEqual(domain.depth, 1)
         self.assertTrue(domain.attributes["primary_website"])
-        self.assertEqual(domain_collector.seen, ["www.example.no"])
+        self.assertEqual(domain_collector.seen, ["example.no"])
 
         website_links = [
             relationship for relationship in investigation.relationships.values()
@@ -77,7 +78,21 @@ class WebsitePivotTests(unittest.TestCase):
         ]
         self.assertEqual(len(website_links), 1)
         self.assertEqual(website_links[0].source, "org:no:123456789")
-        self.assertEqual(website_links[0].target, "domain:www.example.no")
+        self.assertEqual(website_links[0].target, "domain:example.no")
+
+    def test_www_and_apex_normalize_to_same_primary_domain(self):
+        self.assertEqual(
+            EntityNormalizer.normalize_primary_domain("https://www.kahoot.com/path"),
+            "kahoot.com"
+        )
+        self.assertEqual(
+            EntityNormalizer.normalize_primary_domain("kahoot.com"),
+            "kahoot.com"
+        )
+        self.assertEqual(
+            EntityNormalizer.normalize_primary_domain("portal.kahoot.com"),
+            "portal.kahoot.com"
+        )
 
     def test_rejects_non_domain_website_values(self):
         for website in ("", "localhost", "127.0.0.1", "not a url"):
