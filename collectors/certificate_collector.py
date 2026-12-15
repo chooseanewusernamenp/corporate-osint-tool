@@ -23,6 +23,11 @@ class CertificateCollector(BaseCollector):
             )
             return result
 
+        # CT expansion is intentionally limited to investigation roots.
+        # Subdomains discovered by CT or DNS must never trigger more CT queries.
+        if entity.depth != 0:
+            return result
+
         domain = entity.name.lower().strip()
 
         try:
@@ -94,7 +99,7 @@ class CertificateCollector(BaseCollector):
             evidence = Evidence.create(
                 source="crt.sh",
                 method="Certificate Transparency search",
-                url=f"https://crt.sh/?q={discovered_domain}"
+                url=f"https://crt.sh/?q=%25.{domain}&output=json"
             )
 
             discovered_entity = Entity(

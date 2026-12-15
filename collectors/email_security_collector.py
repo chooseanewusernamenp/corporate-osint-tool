@@ -141,9 +141,9 @@ class EmailSecurityCollector(BaseCollector):
             )
             return result
 
-        # Only inspect the investigation's original domain. Applying the
-        # selector probe to every discovered subdomain creates needless DNS
-        # traffic and a large amount of low-value noise.
+        # Inspect investigation roots only. Registry-discovered primary
+        # websites are created at depth 0; arbitrary discovered subdomains
+        # must not trigger additional SPF/DMARC/DKIM probes.
         if entity.depth != 0:
             return result
 
