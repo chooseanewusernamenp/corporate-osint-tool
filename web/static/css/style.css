@@ -588,7 +588,7 @@ h1 {
     background-image:
         radial-gradient(rgba(255, 255, 255, 0.08) .7px, transparent .7px),
         linear-gradient(rgba(10, 15, 20, 0.58), rgba(10, 15, 20, 0.58)),
-        url("/static/images/background_graph_1.jpg");
+        url("/static/images/background_graph_2.jpg");
     background-size:
         19px 19px,
         cover,
@@ -601,7 +601,7 @@ h1 {
         repeat,
         no-repeat,
         no-repeat;
-    opacity: 0.2;
+    opacity: 0.27;
 }
 
 .graph-placeholder {

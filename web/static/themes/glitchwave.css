@@ -1,23 +1,23 @@
 :root {
     color-scheme: dark;
-    --bg: #061712;
-    --sidebar: #071d17;
-    --topbar: #081c17;
-    --panel: #0b241d;
-    --panel-raised: #103027;
-    --input: #071a15;
-    --selected: #12362d;
+    --bg: #0a0e12;
+    --sidebar: #151c25;
+    --topbar: #151c25;
+    --panel: #2a3749;
+    --panel-raised: #34455c;
+    --input: #0a0e12;
+    --selected: #1d354a;
     --border: #1b493d;
     --border-strong: #347565;
     --border-soft: #14382f;
     --text: #d7eee4;
-    --text-secondary: #9abbb0;
-    --muted: #64877c;
-    --accent: #ff6eb5;
-    --accent-dim: #65334f;
-    --success: #73e0c2;
-    --graph-bg: #061a14;
-    --graph-dot: #245044;
+    --text-secondary: #cfdcf0;
+    --muted: #7aa698;
+    --accent: #bc96cf;
+    --accent-dim: #987478;
+    --success: #3f687a;
+    --graph-bg: #0a0e12;
+    --graph-dot: #7398ca;
     --radius: 4px;
     --font-ui: "DotGothic16", monospace;
     --font-mono: "DotGothic16", monospace;
@@ -37,7 +37,7 @@ h1,
 .workspace-status,
 .connection-indicator {
     text-shadow:
-        0 0 5px rgba(255, 110, 181, .20),
+        0 0 5px rgba(255, 228, 241, 0.4),
         0 0 12px rgba(255, 110, 181, .08);
 }
 
@@ -45,8 +45,8 @@ h1,
 .eyebrow,
 .entity-type-label,
 .inspector-mark {
-    color: #ff78b9;
-    text-shadow: 0 0 7px rgba(255, 91, 174, .38);
+    color: #b183c8;
+    text-shadow: 0 0 7px rgba(255, 114, 184, 0.497);
 }
 
 .brand-mark {
@@ -117,7 +117,7 @@ h1,
 .graph-canvas::before {
     background-image:
         radial-gradient(rgba(111, 226, 201, .12) .7px, transparent .7px),
-        linear-gradient(rgba(3, 17, 13, .48), rgba(3, 17, 13, .48)),
+        linear-gradient(rgba(3, 17, 13, 0.153), rgba(3, 17, 13, .48)),
         url("/static/images/background_graph_1.jpg");
 }
 
@@ -144,12 +144,12 @@ h1,
 
 .type-filter-options,
 .candidate-picker {
-    background: #0d2a22;
+    background: #1f2937;
     border-color: #347565;
     box-shadow: 0 8px 24px rgba(0, 0, 0, .45), 0 0 12px rgba(255, 110, 181, .06);
 }
 
 ::selection {
-    color: #071a15;
+    color: #0a0e12;
     background: #ff8fc4;
 }
