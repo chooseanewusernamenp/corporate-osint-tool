@@ -141,9 +141,10 @@ class EmailSecurityCollector(BaseCollector):
             )
             return result
 
-        # Inspect the original domain and registry-verified primary websites.
-        # Do not probe arbitrary subdomains discovered during pivoting.
-        if entity.depth != 0 and not entity.attributes.get("primary_website"):
+        # Inspect investigation roots only. Registry-discovered primary
+        # websites are created at depth 0; arbitrary discovered subdomains
+        # must not trigger additional SPF/DMARC/DKIM probes.
+        if entity.depth != 0:
             return result
 
         try:
