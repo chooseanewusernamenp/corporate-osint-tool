@@ -576,8 +576,25 @@ h1 {
     min-height: 390px;
     position: relative;
     background-color: var(--graph-bg);
-    background-image: radial-gradient(var(--graph-dot) .7px, transparent .7px);
-    background-size: 19px 19px;
+    background-image:
+        radial-gradient(rgba(255, 255, 255, 0.08) .7px, transparent .7px),
+        linear-gradient(rgba(10, 15, 20, 0.58), rgba(10, 15, 20, 0.58)),
+        url("/static/images/background_graph_1.jpg");
+    opacity: 0.2;
+    background-size:
+        19px 19px,
+        cover,
+        cover;
+
+    background-position:
+        center,
+        center,
+        center;
+
+    background-repeat:
+        repeat,
+        no-repeat,
+        no-repeat;
 }
 
 .graph-placeholder {
