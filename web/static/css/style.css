@@ -1,4 +1,5 @@
 /* Global reset and base typography */
+
 * {
     box-sizing: border-box;
 }
@@ -11,7 +12,8 @@ html, body {
 body {
     background: var(--bg);
     color: var(--text);
-    font-family: var(--font-ui);
+    /*font-family: var(--font-ui);*/
+    font-family: "DotGothic16", 'Courier New', Courier, monospace;
     font-size: 13px;
 }
 

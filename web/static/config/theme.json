@@ -2,7 +2,8 @@
   "default_theme": "graphite",
   "themes": {
     "graphite": "/static/themes/graphite.css",
-    "paper": "/static/themes/paper.css"
+    "paper": "/static/themes/paper.css",
+    "final": "/static/themes/final.css"
   },
   "icons": {
     "organization": "building-2",
