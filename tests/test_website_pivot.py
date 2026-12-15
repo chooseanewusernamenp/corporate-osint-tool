@@ -68,7 +68,7 @@ class WebsitePivotTests(unittest.TestCase):
 
         self.assertIn("domain:example.no", investigation.entities)
         domain = investigation.entities["domain:example.no"]
-        self.assertEqual(domain.depth, 1)
+        self.assertEqual(domain.depth, 0)
         self.assertTrue(domain.attributes["primary_website"])
         self.assertEqual(domain_collector.seen, ["example.no"])
 
