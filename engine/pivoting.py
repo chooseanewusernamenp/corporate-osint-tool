@@ -1,6 +1,10 @@
 from collections import defaultdict, deque
+import ipaddress
+from urllib.parse import urlsplit
 
 from core.investigation import Investigation
+from core.entity import Entity
+from core.relationship import Relationship
 from collectors.domain_collector import DomainCollector
 from collectors.certificate_collector import CertificateCollector
 from collectors.email_security_collector import EmailSecurityCollector
@@ -19,6 +23,64 @@ class PivotingEngine:
             "Domain": [DomainCollector(), EmailSecurityCollector(), CertificateCollector()],
             "IP": [IPEnrichmentCollector()]
         }
+
+
+    @staticmethod
+    def _website_domain(organization):
+        """Create a primary Domain pivot from a registry-provided website."""
+        website = organization.attributes.get("website")
+        if not isinstance(website, str) or not website.strip():
+            return None
+
+        value = website.strip()
+        if "://" not in value:
+            value = f"//{value}"
+
+        try:
+            hostname = urlsplit(value).hostname
+            if not hostname:
+                return None
+            hostname = hostname.rstrip(".").encode("idna").decode("ascii").lower()
+            # Do not turn IP literals, localhost, or single-label intranet
+            # names into public Domain entities.
+            try:
+                ipaddress.ip_address(hostname)
+                return None
+            except ValueError:
+                pass
+            if "." not in hostname or hostname == "localhost":
+                return None
+            labels = hostname.split(".")
+            if any(
+                not label or len(label) > 63
+                or label.startswith("-") or label.endswith("-")
+                or not all(char.isalnum() or char == "-" for char in label)
+                for label in labels
+            ):
+                return None
+        except (ValueError, UnicodeError):
+            return None
+
+        domain_id = f"domain:{hostname}"
+        domain = Entity(
+            id=domain_id,
+            type="Domain",
+            name=hostname,
+            attributes={
+                "discovery_method": "organization_registry_website",
+                "primary_website": True
+            },
+            evidence=list(organization.evidence),
+            depth=organization.depth + 1
+        )
+        relationship = Relationship(
+            id=f"website:{organization.id}:{domain_id}",
+            source=organization.id,
+            target=domain_id,
+            type="HAS_WEBSITE",
+            evidence=list(organization.evidence)
+        )
+        return domain, relationship
 
     def run(self, investigation: Investigation, cancel_event=None, progress_callback=None):
         queue = deque()
@@ -67,8 +129,15 @@ class PivotingEngine:
                     cancelled = True
                     break
 
-                if isinstance(collector, CertificateCollector) and entity.depth != 0:
-                    print("[SKIP] CertificateCollector: restricted to depth 0")
+                if (
+                    isinstance(collector, CertificateCollector)
+                    and entity.depth != 0
+                    and not entity.attributes.get("primary_website")
+                ):
+                    print(
+                        "[SKIP] CertificateCollector: only root domains and "
+                        "registry-discovered primary websites are eligible"
+                    )
                     continue
 
                 collector_key = (entity.id, collector.__class__.__name__)
@@ -97,6 +166,37 @@ class PivotingEngine:
                     if existing.depth < self.MAX_DEPTH and existing.id not in queued:
                         queue.append(existing.id)
                         queued.add(existing.id)
+
+                # Registry collectors enrich the existing Organization entity.
+                # Turn its official website into a first-class Domain pivot so
+                # DNS, email-security and certificate collectors can process it.
+                if entity.type == "Organization":
+                    organization = investigation.entities.get(entity.id)
+                    if organization:
+                        website_pivot = self._website_domain(organization)
+                        if website_pivot:
+                            website_domain, website_relationship = website_pivot
+                            is_new = website_domain.id not in investigation.entities
+                            existing = investigation.add_entity(website_domain)
+                            if is_new:
+                                print(
+                                    f"[DISCOVERED] Domain: {existing.name} "
+                                    f"| Depth: {existing.depth} "
+                                    f"| Source: organization website"
+                                )
+                            if existing.depth < self.MAX_DEPTH and existing.id not in queued:
+                                queue.append(existing.id)
+                                queued.add(existing.id)
+
+                            is_new_relationship = (
+                                website_relationship.id not in investigation.relationships
+                            )
+                            investigation.add_relationship(website_relationship)
+                            if is_new_relationship:
+                                print(
+                                    f"[RELATIONSHIP] {website_relationship.source} "
+                                    f"--HAS_WEBSITE--> {website_relationship.target}"
+                                )
 
                 for relationship in result.relationships:
                     is_new = relationship.id not in investigation.relationships
