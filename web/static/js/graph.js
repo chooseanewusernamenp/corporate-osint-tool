@@ -95,7 +95,13 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
         };
     });
     const edgeElements = relationships.map(rel => ({
-        data: { id: rel.id, source: rel.source, target: rel.target, label: rel.type || "" }
+        data: {
+            id: rel.id,
+            source: rel.source,
+            target: rel.target,
+            label: rel.type || "",
+            externalInfrastructure: rel.attributes?.infrastructure_scope === "external_domain"
+        }
     }));
 
     cy = window.cytoscape({
@@ -134,6 +140,11 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "width": 1.1, "line-color": "#82909b",
                 "target-arrow-color": "#82909b", "target-arrow-shape": "triangle",
                 "arrow-scale": 0.55, "curve-style": "bezier", "opacity": 0.42
+            }},
+            { selector: 'edge[?externalInfrastructure]', style: {
+                "line-style": "dashed", "line-dash-pattern": [6, 4],
+                "line-color": "#c49a6c", "target-arrow-color": "#c49a6c",
+                "opacity": 0.78
             }},
             { selector: "edge:selected", style: {
                 "line-color": "#d0dbe2", "target-arrow-color": "#d0dbe2",
