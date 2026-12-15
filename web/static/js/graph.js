@@ -111,7 +111,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "background-position-x": "50%", "background-position-y": "50%",
                 "border-width": 1.5, "border-color": "data(color)",
                 "label": "data(label)", "color": textColor,
-                "font-family": "Manrope, sans-serif", "font-size": 9, "font-weight": 600,
+                "font-family": "DotGothic16, monospace", "font-size": 9, "font-weight": 600,
                 "text-wrap": "ellipsis", "text-max-width": 125,
                 "text-valign": "bottom", "text-halign": "center", "text-margin-y": 7,
                 "text-background-color": "data(color)", "text-background-opacity": 0,
