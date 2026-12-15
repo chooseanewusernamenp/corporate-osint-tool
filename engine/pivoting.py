@@ -135,15 +135,8 @@ class PivotingEngine:
                     cancelled = True
                     break
 
-                if (
-                    isinstance(collector, CertificateCollector)
-                    and entity.depth != 0
-                    and not entity.attributes.get("primary_website")
-                ):
-                    print(
-                        "[SKIP] CertificateCollector: only root domains and "
-                        "registry-discovered primary websites are eligible"
-                    )
+                if isinstance(collector, CertificateCollector) and entity.depth != 0:
+                    print("[SKIP] CertificateCollector: only root domains are eligible")
                     continue
 
                 collector_key = (entity.id, collector.__class__.__name__)
