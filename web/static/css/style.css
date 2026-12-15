@@ -575,26 +575,33 @@ h1 {
     height: min(66vh, 690px);
     min-height: 390px;
     position: relative;
+    isolation: isolate;
     background-color: var(--graph-bg);
+}
+
+.graph-canvas::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
     background-image:
         radial-gradient(rgba(255, 255, 255, 0.08) .7px, transparent .7px),
         linear-gradient(rgba(10, 15, 20, 0.58), rgba(10, 15, 20, 0.58)),
         url("/static/images/background_graph_1.jpg");
-    opacity: 0.2;
     background-size:
         19px 19px,
         cover,
         cover;
-
     background-position:
         center,
         center,
         center;
-
     background-repeat:
         repeat,
         no-repeat,
         no-repeat;
+    opacity: 0.2;
 }
 
 .graph-placeholder {
