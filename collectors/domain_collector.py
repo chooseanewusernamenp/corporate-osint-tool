@@ -82,6 +82,27 @@ class DomainCollector(BaseCollector):
                     if discovered_entity is None:
                         continue
 
+                    relationship_attributes = {}
+                    if record_type == "CNAME" and discovered_entity.type == "Domain":
+                        target_domain = discovered_entity.name.lower().rstrip(".")
+                        source_domain = domain.lower().rstrip(".")
+                        is_same_scope = (
+                            target_domain == source_domain
+                            or target_domain.endswith("." + source_domain)
+                        )
+                        discovered_entity.attributes.update({
+                            "discovery_method": "dns_cname",
+                            "cname_source": source_domain,
+                            "infrastructure_scope": (
+                                "same_domain" if is_same_scope else "external_domain"
+                            ),
+                        })
+                        if not is_same_scope:
+                            relationship_attributes = {
+                                "infrastructure_scope": "external_domain",
+                                "relationship_context": "CNAME target outside source domain",
+                            }
+
                     evidence = Evidence.create(
                         source="DNS",
                         method=f"{record_type} record lookup",
@@ -102,6 +123,7 @@ class DomainCollector(BaseCollector):
                         source=entity.id,
                         target=discovered_entity.id,
                         type=self.get_relationship_type(record_type),
+                        attributes=relationship_attributes,
                         evidence=[evidence]
                     )
 
