@@ -17,10 +17,14 @@ def extract_registration_number(candidate):
         return None
 
     country = str(candidate.get("country") or "").strip().upper()
+    organization = candidate.get("organization")
+    entity = candidate.get("entity")
     nested_objects = [
         candidate,
-        candidate.get("organization"),
-        candidate.get("entity"),
+        organization,
+        organization.get("attributes") if isinstance(organization, dict) else None,
+        entity,
+        entity.get("attributes") if isinstance(entity, dict) else None,
         candidate.get("attributes"),
     ]
 
