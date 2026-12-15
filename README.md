@@ -126,10 +126,13 @@ and icons can be changed independently.
   starts:** edit `app.js`.
 - **The actual HTML sections and their element IDs:** edit `index.html`.
 
-The default themes are `graphite` and `paper`. To add a theme, create another
-CSS file in `web/static/themes/` and register its name and path in the
-`themes` object in `theme.json`. The shared component rules remain in
-`style.css`; theme files should mainly define CSS variables.
+The available themes include `graphite`, `paper`, `final` and `glitchwave`. The
+`glitchwave` theme uses a dark green-black base with teal, hot pink, coral and
+acid-yellow accents, plus restrained text glow. It keeps the DotGothic16 pixel
+font, including graph labels. To add another theme, create a CSS file in
+`web/static/themes/` and register its name and path in the `themes` object in
+`theme.json`. The shared component rules remain in `style.css`; theme files
+should mainly define CSS variables and small theme-specific overrides.
 
 Cytoscape.js and Lucide are currently loaded from public CDNs. For a fully
 offline interface, their distribution files can be stored under
