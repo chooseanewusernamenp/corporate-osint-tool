@@ -12,7 +12,7 @@ from pydantic import BaseModel, model_validator
 from engine.target_resolver import TargetResolver
 from core.normalizer import EntityNormalizer
 from web.runner import run_investigation
-from reports.pdf_report import build_investigation_report
+from reports.pdf_report import build_investigation_report, save_investigation_report
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = PROJECT_ROOT / "web"
@@ -161,7 +161,13 @@ def download_investigation_report(investigation_id: str):
     if investigation.get("status") == "running":
         raise HTTPException(status_code=409, detail="Wait until collection has finished before generating the report.")
 
-    pdf = build_investigation_report(investigation)
+    report_path = PROJECT_ROOT / "data" / "reports" / f"{investigation_id}.pdf"
+    if report_path.is_file():
+        pdf = report_path.read_bytes()
+    else:
+        pdf = build_investigation_report(investigation)
+        report_path.parent.mkdir(parents=True, exist_ok=True)
+        report_path.write_bytes(pdf)
     safe_target = re.sub(r"[^A-Za-z0-9._-]+", "_", str(investigation.get("target") or "investigation")).strip("._")
     filename = f"corporate_osint_report_{safe_target or 'investigation'}.pdf"
     return Response(
