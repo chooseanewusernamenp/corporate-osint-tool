@@ -1153,3 +1153,35 @@ h1 {
 .graph-count {
     letter-spacing: .04em;
 }
+
+
+/* Investigation report action */
+.workspace-heading-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 10px;
+    flex-shrink: 0;
+}
+.report-button {
+    min-height: 38px;
+    padding: 0 14px;
+    white-space: nowrap;
+}
+.report-button:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+@media (max-width: 760px) {
+    .workspace-heading-actions {
+        width: 100%;
+        align-items: flex-start;
+    }
+    .workspace-heading {
+        flex-wrap: wrap;
+    }
+    .report-button {
+        width: 100%;
+        justify-content: center;
+    }
+}
