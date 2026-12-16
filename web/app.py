@@ -5,13 +5,14 @@ from threading import Event
 from uuid import uuid4
 
 from fastapi import BackgroundTasks, FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, model_validator
 
 from engine.target_resolver import TargetResolver
 from core.normalizer import EntityNormalizer
 from web.runner import run_investigation
+from reports.pdf_report import build_investigation_report
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = PROJECT_ROOT / "web"
@@ -140,6 +141,34 @@ def get_investigation(investigation_id: str):
             return data
     except json.JSONDecodeError as error:
         raise HTTPException(status_code=500, detail="Investigation file contains invalid JSON") from error
+
+
+@app.get("/api/investigations/{investigation_id}/report")
+def download_investigation_report(investigation_id: str):
+    if not re.fullmatch(r"[A-Za-z0-9_-]{1,128}", investigation_id):
+        raise HTTPException(status_code=400, detail="Invalid investigation ID")
+    file_path = (INVESTIGATIONS_ROOT / f"{investigation_id}.json").resolve()
+    if file_path.parent != INVESTIGATIONS_ROOT.resolve():
+        raise HTTPException(status_code=400, detail="Invalid investigation path")
+    if not file_path.is_file():
+        raise HTTPException(status_code=404, detail="Investigation not found")
+    try:
+        with file_path.open("r", encoding="utf-8") as file:
+            investigation = json.load(file)
+    except json.JSONDecodeError as error:
+        raise HTTPException(status_code=500, detail="Investigation file contains invalid JSON") from error
+
+    if investigation.get("status") == "running":
+        raise HTTPException(status_code=409, detail="Wait until collection has finished before generating the report.")
+
+    pdf = build_investigation_report(investigation)
+    safe_target = re.sub(r"[^A-Za-z0-9._-]+", "_", str(investigation.get("target") or "investigation")).strip("._")
+    filename = f"corporate_osint_report_{safe_target or 'investigation'}.pdf"
+    return Response(
+        content=pdf,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+    )
 
 
 @app.get("/api/theme")
