@@ -15,12 +15,12 @@ class Investigation:
     entities: dict[str, Entity] = field(default_factory=dict)
     relationships: dict[str, Relationship] = field(default_factory=dict)
     conflicts: list[dict] = field(default_factory=list)
-    collector_runs: list[dict] = field(default_factory=list)
 
     status: str = "created"
     created_at: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
+    collector_runs: list[dict] = field(default_factory=list)
 
     @staticmethod
     def _is_empty(value):
