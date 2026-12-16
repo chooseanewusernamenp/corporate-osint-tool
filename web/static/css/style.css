@@ -76,13 +76,13 @@ button {
 .brand-subtitle, .section-heading, .eyebrow, .metric-label, .panel-title, .depth-control > span {
     font-family: var(--font-mono);
     letter-spacing: .09em;
-    font-size: 9px;
+    font-size: 12px;
     color: var(--muted);
 }
 
 .brand-subtitle {
     margin-top: 4px;
-    font-size: 8px;
+    font-size: 12px;
 }
 
 .sidebar-section {
@@ -131,9 +131,9 @@ button {
 .count-pill {
     color: var(--muted);
     border: 1px solid var(--border);
-    border-radius: 20px;
+    border-radius: 10px;
     padding: 2px 7px;
-    font: 10px var(--font-mono);
+    font: 11px var(--font-mono);
 }
 
 .investigation-list {
@@ -172,7 +172,7 @@ button {
 .investigation-item span {
     display: block;
     margin-top: 5px;
-    font: 9px var(--font-mono);
+    font: 11px var(--font-mono);
     color: var(--muted);
 }
 
@@ -209,7 +209,7 @@ button {
 
 .sidebar-version {
     color: var(--muted);
-    font: 8px var(--font-mono);
+    font: 10px var(--font-mono);
     margin-top: 9px;
 }
 
@@ -236,7 +236,7 @@ button {
 
 .breadcrumb {
     color: var(--muted);
-    font: 9px var(--font-mono);
+    font: 11px var(--font-mono) !important;
     letter-spacing: .07em;
 }
 
@@ -324,7 +324,7 @@ h1 {
 .meta-line {
     margin-top: 7px;
     color: var(--muted);
-    font-size: 10px;
+    font-size: 12px;
 }
 
 .workspace-status {
