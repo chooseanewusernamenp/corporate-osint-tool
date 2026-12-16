@@ -150,6 +150,7 @@ function showEmptyState() {
     $("entity-total").textContent = "—";
     $("relationship-total").textContent = "—";
     $("conflict-total").textContent = "—";
+    $("download-report-button").disabled = true;
     $("graph-canvas").innerHTML = '<div class="graph-placeholder"><i data-lucide="folder-search"></i><span>No investigation files found in data/investigations.</span></div>';
     $("graph-subtitle").textContent = "Waiting for saved collection data.";
     $("entity-inspector").innerHTML = '<div class="inspector-empty"><i data-lucide="folder-search"></i><strong>Nothing to inspect</strong><span>Saved JSON investigations will appear in this workspace.</span></div>';
@@ -173,6 +174,7 @@ function renderInvestigation() {
     $("relationship-total").textContent = relationships.length.toLocaleString();
     $("conflict-total").textContent = (investigation.conflicts || []).length.toLocaleString();
     $("investigation-status").innerHTML = `<span class="status-dot"></span> ${escapeHtml(String(investigation.status || "UNKNOWN").toUpperCase())}`;
+    $("download-report-button").disabled = investigation.status === "running" || investigation.status === "created";
     updateProgress(investigation);
     updateGraphSubtitle();
 
@@ -319,6 +321,11 @@ function renderCollectorRuns() {
     }).join("");
 }
 
+$("download-report-button").addEventListener("click", () => {
+    if (!state.current?.id || ["running", "created"].includes(state.current.status)) return;
+    window.location.href = `/api/investigations/${encodeURIComponent(state.current.id)}/report`;
+});
+
 $("refresh-button").addEventListener("click", loadInvestigations);
 $("reload-button").addEventListener("click", loadInvestigations);
 $("fit-button").addEventListener("click", fitGraph);
@@ -439,6 +446,7 @@ function renderLiveUpdate(data) {
     $("relationship-total").textContent = Object.keys(data.relationships || {}).length.toLocaleString();
     $("conflict-total").textContent = (data.conflicts || []).length.toLocaleString();
     $("investigation-status").innerHTML = `<span class="status-dot"></span> ${escapeHtml(String(data.status || "UNKNOWN").toUpperCase())}`;
+    $("download-report-button").disabled = data.status === "running" || data.status === "created";
     $("graph-subtitle").textContent = `${Object.keys(data.entities || {}).length.toLocaleString()} entities connected by ${Object.keys(data.relationships || {}).length.toLocaleString()} relationships`;
     updateProgress(data);
     renderFilteredGraph();
