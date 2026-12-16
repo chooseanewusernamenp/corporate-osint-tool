@@ -1,5 +1,6 @@
 """Generate a human-readable PDF report from a saved investigation."""
 import json
+import re
 from datetime import datetime
 from io import BytesIO
 from pathlib import Path
@@ -117,7 +118,20 @@ def _display_markup(value, _nested=False):
                 parsed = value
             if isinstance(parsed, (dict, list)):
                 return _display_markup(parsed, _nested=_nested)
-        return escape(_display(value))
+        # Some report sections already convert nested values to multiline
+        # label/value text before they reach the table. Bold those labels too.
+        plain_text = _display(value)
+        rendered_lines = []
+        for line in plain_text.splitlines():
+            match = re.match(r"^(\\s*)([^:\\n]{1,60}:)(\\s*)(.*)$", line)
+            if match:
+                indent, label, spacing, remainder = match.groups()
+                rendered_lines.append(
+                    f"{escape(indent)}<b>{escape(label)}</b>{escape(spacing)}{escape(remainder)}"
+                )
+            else:
+                rendered_lines.append(escape(line))
+        return "<br/>".join(rendered_lines)
 
     if isinstance(value, dict):
         lines = []
