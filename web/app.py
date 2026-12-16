@@ -12,7 +12,7 @@ from pydantic import BaseModel, model_validator
 from engine.target_resolver import TargetResolver
 from core.normalizer import EntityNormalizer
 from web.runner import run_investigation
-from reports.pdf_report import build_investigation_report, save_investigation_report
+from reports.pdf_report import build_investigation_report
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 WEB_ROOT = PROJECT_ROOT / "web"
