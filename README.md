@@ -31,6 +31,7 @@ Automated corporate OSINT investigation pipeline with a local interactive graph 
 - Cytoscape.js (graph visualization)
 - Lucide (interface icons)
 - JSON (investigation storage and theme configuration)
+- ReportLab (PDF investigation reports)
 
 ## Installation
 
@@ -82,11 +83,21 @@ Open `http://127.0.0.1:8000` in your browser. You can start a new investigation
 from the **New Investigation** panel by entering an organization name,
 registration number, domain, or a combination. If the registry search returns
 multiple candidates, select the intended organization(s) before collection.
-The interface displays the active collector and live entity/relationship counts. A running investigation can be stopped between collector operations; partial results are saved. The graph uses compact entity icons and an organic relationship layout.
+The interface displays the active collector and live entity/relationship counts. After collection finishes, use **Download PDF Report** to export a structured English report containing the organization profile, associated people and organizations, domain and network infrastructure, relationships, source evidence, collector diagnostics, conflicts and limitations. A running investigation can be stopped between collector operations; partial results are saved. The graph uses compact entity icons and an organic relationship layout.
 Existing JSON investigations in `data/investigations/` remain available in the
 saved-investigations list. Data stays on the local machine.
 
 FastAPI API documentation is available locally at `http://127.0.0.1:8000/api/docs`.
+
+## Investigation reports
+
+The workspace can generate an English PDF report for any saved investigation that is no longer running. Reports are generated from the saved JSON record and include the available organization, person, organization-association, domain, IP, DNS, email-security, relationship, evidence, diagnostics and conflict data. Missing sections are explicitly marked as unavailable or empty; older investigations without collector diagnostics are identified as such. The report also explains source-coverage and attribution limitations. The PDF is generated on demand and is not stored separately; the original JSON remains the machine-readable investigation record.
+
+Install the PDF dependency with the other packages:
+
+```bash
+python -m pip install -r requirements.txt
+```
 
 ## Interface customization
 
