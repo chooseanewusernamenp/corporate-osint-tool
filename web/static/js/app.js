@@ -38,6 +38,25 @@ function renderStructuredValue(value) {
     if (value === null || value === undefined || value === "") {
         return '<span class="value-empty">Not provided</span>';
     }
+    // Some collectors or older saved investigations contain JSON encoded as a string.
+    // Parse it only for display; the saved investigation remains unchanged.
+    if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+            try {
+                const parsed = JSON.parse(trimmed);
+                if (parsed && typeof parsed === "object") return renderStructuredValue(parsed);
+            } catch (_) {
+                // Keep ordinary text unchanged when it only resembles JSON.
+            }
+        }
+        const isoDate = trimmed.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[ T](\\d{2}:\\d{2}:\\d{2}))?$/);
+        if (isoDate) {
+            const date = new Date(Date.UTC(Number(isoDate[1]), Number(isoDate[2]) - 1, Number(isoDate[3])));
+            const formatted = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+            return '<span class="value-text">' + escapeHtml(formatted + (isoDate[4] ? ", " + isoDate[4] : "")) + '</span>';
+        }
+    }
     if (Array.isArray(value)) {
         if (!value.length) return '<span class="value-empty">Empty list</span>';
         if (value.every(item => item === null || ["string", "number", "boolean"].includes(typeof item))) {
