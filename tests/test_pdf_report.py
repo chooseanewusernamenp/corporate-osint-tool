@@ -1,6 +1,4 @@
-from reportlab.lib.utils import simpleSplit
-
-from reports.pdf_report import build_investigation_report
+from reports.pdf_report import build_investigation_report, save_investigation_report
 
 
 def sample_investigation():
@@ -50,3 +48,10 @@ def test_build_report_returns_pdf_bytes():
 def test_report_includes_expected_sections():
     pdf = build_investigation_report(sample_investigation())
     assert b"%PDF-" == pdf[:5]
+
+
+def test_save_report_creates_pdf_file(tmp_path):
+    report_path = save_investigation_report(sample_investigation(), tmp_path)
+    assert report_path.exists()
+    assert report_path.name == "investigation_test.pdf"
+    assert report_path.read_bytes().startswith(b"%PDF-")
