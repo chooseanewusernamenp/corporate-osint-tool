@@ -1,4 +1,4 @@
-from reports.pdf_report import build_investigation_report, save_investigation_report
+from reports.pdf_report import _display, build_investigation_report, save_investigation_report
 
 
 def sample_investigation():
@@ -55,3 +55,28 @@ def test_save_report_creates_pdf_file(tmp_path):
     assert report_path.exists()
     assert report_path.name == "investigation_test.pdf"
     assert report_path.read_bytes().startswith(b"%PDF-")
+
+def test_display_formats_nested_role_data_without_json_braces():
+    rendered = _display({
+        "country": "NO",
+        "roles": ["Styremedlem"],
+        "role_status": {"Styremedlem": "current"},
+        "appointments": [{
+            "role": "Styremedlem",
+            "role_status": "current",
+            "appointed_on": None,
+            "resigned_on": None,
+            "source_registry": "Brønnøysundregistrene",
+        }],
+        "source_registry": "Brønnøysundregistrene",
+    })
+
+    assert "Country: NO" in rendered
+    assert "- Styremedlem" in rendered
+    assert "Role status: Styremedlem: current" in rendered
+    assert "Appointments:" in rendered
+    assert "Appointed on: Not available" in rendered
+    assert "Source registry: Brønnøysundregistrene" in rendered
+    assert "{" not in rendered
+    assert "}" not in rendered
+
