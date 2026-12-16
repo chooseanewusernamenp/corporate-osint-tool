@@ -9,6 +9,12 @@ from storage.json_storage import JSONStorage
 def test_save_and_load_investigation(tmp_path):
     storage = JSONStorage(tmp_path)
     investigation = Investigation(id="investigation_test", target="Example Ltd")
+    investigation.collector_runs.append({
+        "collector": "CertificateCollector",
+        "status": "warning",
+        "errors": [],
+        "warnings": ["crt.sh returned no certificate records"],
+    })
 
     saved_path = storage.save(investigation)
 
@@ -20,6 +26,7 @@ def test_save_and_load_investigation(tmp_path):
     loaded = storage.load("investigation_test")
     assert loaded.id == investigation.id
     assert loaded.target == investigation.target
+    assert loaded.collector_runs == investigation.collector_runs
 
 
 def test_save_retries_temporary_windows_permission_error(tmp_path, monkeypatch):
