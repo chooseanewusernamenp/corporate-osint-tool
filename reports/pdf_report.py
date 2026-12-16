@@ -39,16 +39,33 @@ def _register_fonts():
 
 
 def _display(value):
-    """Render nested data as readable table text instead of raw JSON."""
+    """Render native or JSON-serialized structured data as readable report text."""
     if value is None or value == "" or value == [] or value == {}:
         return "Not available"
+
+    if isinstance(value, str):
+        stripped = value.strip()
+        if stripped.startswith(("{", "[")):
+            try:
+                parsed = json.loads(stripped)
+            except (TypeError, ValueError):
+                parsed = value
+            if isinstance(parsed, (dict, list)):
+                return _display(parsed)
+        # Present ISO timestamps as human-readable dates, without JSON punctuation.
+        try:
+            parsed_date = datetime.fromisoformat(stripped.replace("Z", "+00:00"))
+            if len(stripped) >= 10 and stripped[4:5] == "-":
+                return parsed_date.strftime("%d %b %Y, %H:%M:%S") if "T" in stripped or " " in stripped else parsed_date.strftime("%d %b %Y")
+        except ValueError:
+            pass
+        return value
 
     if isinstance(value, dict):
         lines = []
         for key, item in value.items():
             label = str(key).replace("_", " ").strip().capitalize()
-            rendered = _display(item)
-            lines.append(f"{label}: {rendered}")
+            lines.append(f"{label}: {_display(item)}")
         return "\n".join(lines) if lines else "Not available"
 
     if isinstance(value, list):
