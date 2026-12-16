@@ -53,7 +53,7 @@ function formatValue(value) {
     }
     if (typeof value === "object") {
         return Object.entries(value).map(([key, item]) =>
-            key.replaceAll("_", " ").replace(/\b\\w/g, char => char.toUpperCase()) + ": " + formatValue(item)
+            key.replaceAll("_", " ").replace(/\b\w/g, char => char.toUpperCase()) + ": " + formatValue(item)
         ).join("\n");
     }
     if (typeof value === "boolean") return value ? "Yes" : "No";
