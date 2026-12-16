@@ -110,6 +110,11 @@ def build_investigation_report(investigation):
         spaceBefore=13, spaceAfter=7, keepWithNext=True
     ))
     styles.add(ParagraphStyle(
+        name="SubheadingCustom", parent=styles["Heading3"], fontName=bold_font,
+        fontSize=10, leading=13, textColor=colors.HexColor("#294B60"),
+        spaceBefore=5, spaceAfter=4, keepWithNext=True
+    ))
+    styles.add(ParagraphStyle(
         name="BodyCustom", parent=styles["BodyText"], fontName=regular_font,
         fontSize=8.5, leading=12, textColor=colors.HexColor("#253746"), spaceAfter=5
     ))
@@ -169,7 +174,7 @@ def build_investigation_report(investigation):
     organizations = _entity_rows(entities, "Organization")
     if organizations:
         for organization in organizations:
-            story.append(Paragraph(escape(organization.get("name") or "Unnamed organization"), styles["Heading3"]))
+            story.append(Paragraph(escape(organization.get("name") or "Unnamed organization"), styles["SubheadingCustom"]))
             attributes = organization.get("attributes") or {}
             extensions = organization.get("extensions") or {}
             rows = [["Field", "Value"]]
@@ -195,7 +200,16 @@ def build_investigation_report(investigation):
         story.append(Paragraph("No person entities were collected.", styles["BodyCustom"]))
 
     story.append(_section_title("3. Associated organizations", styles))
-    related_orgs = [item for item in organizations if item not in organizations[:1]]
+    target_name = str(investigation.get("target") or "").casefold()
+    target_organization = next(
+        (item for item in organizations if str(item.get("name") or "").casefold() == target_name),
+        None
+    )
+    if target_organization is None:
+        target_organization = next((item for item in organizations if item.get("depth", 0) == 0), None)
+    if target_organization is None and organizations:
+        target_organization = organizations[0]
+    related_orgs = [item for item in organizations if item is not target_organization]
     if len(related_orgs) > 0:
         story.append(_table(
             [["Organization", "Registration number", "Status"]] + [
