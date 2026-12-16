@@ -155,6 +155,8 @@ function showEmptyState() {
     $("entity-inspector").innerHTML = '<div class="inspector-empty"><i data-lucide="folder-search"></i><strong>Nothing to inspect</strong><span>Saved JSON investigations will appear in this workspace.</span></div>';
     $("investigation-status").innerHTML = '<span class="status-dot"></span> WAITING';
     $("conflicts-panel").hidden = true;
+    $("collector-runs-panel").hidden = true;
+    $("collector-runs-list").innerHTML = "";
     $("graph-legend").innerHTML = "";
     $("visible-count").textContent = "0 NODES · 0 EDGES";
     refreshIcons();
@@ -183,6 +185,7 @@ function renderInvestigation() {
     state.selectedEntityId = null;
     renderFilteredGraph();
     renderConflicts();
+    renderCollectorRuns();
     renderInspector(null);
 }
 
@@ -291,6 +294,29 @@ function renderConflicts() {
             </div>
         </div>
     `).join("");
+}
+
+function renderCollectorRuns() {
+    const runs = state.current?.collector_runs || [];
+    $("collector-runs-panel").hidden = runs.length === 0;
+    $("collector-runs-count").textContent = runs.length;
+    $("collector-runs-list").innerHTML = [...runs].reverse().map(run => {
+        const status = String(run.status || "unknown").toUpperCase();
+        const details = [
+            `${Number(run.entities_discovered || 0)} entities`,
+            `${Number(run.relationships_discovered || 0)} relationships`
+        ].join(" · ");
+        const messages = [...(run.errors || []), ...(run.warnings || [])];
+        return `
+            <div class="conflict-item">
+                <div class="conflict-title">${escapeHtml(status)} · ${escapeHtml(run.collector || "Collector")} · ${escapeHtml(run.entity_name || run.entity_id || "")}</div>
+                <div class="conflict-values">
+                    <div class="conflict-value"><span>RESULT</span>${escapeHtml(details)}</div>
+                    <div class="conflict-value"><span>MESSAGES</span>${messages.length ? messages.map(escapeHtml).join("<br>") : "No warnings or errors."}</div>
+                </div>
+            </div>
+        `;
+    }).join("");
 }
 
 $("refresh-button").addEventListener("click", loadInvestigations);
@@ -417,6 +443,7 @@ function renderLiveUpdate(data) {
     updateProgress(data);
     renderFilteredGraph();
     renderConflicts();
+    renderCollectorRuns();
 }
 
 async function pollInvestigation(id) {
