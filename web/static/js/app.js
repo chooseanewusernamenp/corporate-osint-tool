@@ -40,7 +40,7 @@ function formatValue(value) {
                 // Preserve ordinary text that is not valid JSON.
             }
         }
-        const match = trimmed.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[ T](\\d{2}:\\d{2}:\\d{2}))?$/);
+        const match = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}:\d{2}))?$/);
         if (match) {
             const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
             const formatted = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
@@ -49,12 +49,12 @@ function formatValue(value) {
         return value;
     }
     if (Array.isArray(value)) {
-        return value.length ? value.map(item => "- " + formatValue(item)).join("\\n") : "Not provided";
+        return value.length ? value.map(item => "- " + formatValue(item)).join("\n") : "Not provided";
     }
     if (typeof value === "object") {
         return Object.entries(value).map(([key, item]) =>
-            key.replaceAll("_", " ").replace(/\\b\\w/g, char => char.toUpperCase()) + ": " + formatValue(item)
-        ).join("\\n");
+            key.replaceAll("_", " ").replace(/\b\\w/g, char => char.toUpperCase()) + ": " + formatValue(item)
+        ).join("\n");
     }
     if (typeof value === "boolean") return value ? "Yes" : "No";
     return String(value);
@@ -76,7 +76,7 @@ function renderStructuredValue(value) {
                 // Keep ordinary text unchanged when it only resembles JSON.
             }
         }
-        const isoDate = trimmed.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[ T](\\d{2}:\\d{2}:\\d{2}))?$/);
+        const isoDate = trimmed.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}:\d{2}:\d{2}))?$/);
         if (isoDate) {
             const date = new Date(Date.UTC(Number(isoDate[1]), Number(isoDate[2]) - 1, Number(isoDate[3])));
             const formatted = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
