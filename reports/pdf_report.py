@@ -39,10 +39,28 @@ def _register_fonts():
 
 
 def _display(value):
+    """Render nested data as readable table text instead of raw JSON."""
     if value is None or value == "" or value == [] or value == {}:
         return "Not available"
-    if isinstance(value, (dict, list)):
-        return json.dumps(value, ensure_ascii=False, indent=2, default=str)
+
+    if isinstance(value, dict):
+        lines = []
+        for key, item in value.items():
+            label = str(key).replace("_", " ").strip().capitalize()
+            rendered = _display(item)
+            lines.append(f"{label}: {rendered}")
+        return "\n".join(lines) if lines else "Not available"
+
+    if isinstance(value, list):
+        lines = []
+        for item in value:
+            rendered = _display(item)
+            lines.append(f"- {rendered}")
+        return "\n".join(lines) if lines else "Not available"
+
+    if isinstance(value, bool):
+        return "Yes" if value else "No"
+
     return str(value)
 
 
