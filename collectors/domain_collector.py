@@ -90,18 +90,42 @@ class DomainCollector(BaseCollector):
                             target_domain == source_domain
                             or target_domain.endswith("." + source_domain)
                         )
+
+                        # A CNAME target can be shared by multiple source
+                        # domains. Keep source-specific facts on the edge,
+                        # not as a scalar attribute of the shared target node.
                         discovered_entity.attributes.update({
                             "discovery_method": "dns_cname",
+                        })
+                        discovered_entity.attributes.setdefault(
+                            "cname_sources", []
+                        ).append(source_domain)
+                        discovered_entity.attributes.setdefault(
+                            "infrastructure_scopes", []
+                        ).append(
+                            "same_domain" if is_same_scope else "external_domain"
+                        )
+                        discovered_entity.attributes["cname_sources"] = list(
+                            dict.fromkeys(
+                                discovered_entity.attributes["cname_sources"]
+                            )
+                        )
+                        discovered_entity.attributes["infrastructure_scopes"] = list(
+                            dict.fromkeys(
+                                discovered_entity.attributes["infrastructure_scopes"]
+                            )
+                        )
+
+                        relationship_attributes = {
                             "cname_source": source_domain,
                             "infrastructure_scope": (
                                 "same_domain" if is_same_scope else "external_domain"
                             ),
-                        })
+                        }
                         if not is_same_scope:
-                            relationship_attributes = {
-                                "infrastructure_scope": "external_domain",
-                                "relationship_context": "CNAME target outside source domain",
-                            }
+                            relationship_attributes["relationship_context"] = (
+                                "CNAME target outside source domain"
+                            )
 
                     evidence = Evidence.create(
                         source="DNS",
