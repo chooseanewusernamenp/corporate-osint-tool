@@ -37,8 +37,11 @@ def _register_fonts():
             return "ReportVera", "ReportVera-Bold"
     return "Helvetica", "Helvetica-Bold"
 
+def _label(key):
+    text = str(key).replace("_", " ").strip().capitalize()
+    return f"{text}:"  # colon included, clean plain text
 
-def _display(value):
+def _display(value, _nested=False):
     """Render native or JSON-serialized structured data as readable report text."""
     if value is None or value == "" or value == [] or value == {}:
         return "Not available"
@@ -51,12 +54,17 @@ def _display(value):
             except (TypeError, ValueError):
                 parsed = value
             if isinstance(parsed, (dict, list)):
-                return _display(parsed)
+                return _display(parsed, _nested=_nested)
+
         # Present ISO timestamps as human-readable dates, without JSON punctuation.
         try:
             parsed_date = datetime.fromisoformat(stripped.replace("Z", "+00:00"))
             if len(stripped) >= 10 and stripped[4:5] == "-":
-                return parsed_date.strftime("%d %b %Y, %H:%M:%S") if "T" in stripped or " " in stripped else parsed_date.strftime("%d %b %Y")
+                return (
+                    parsed_date.strftime("%d %b %Y, %H:%M:%S")
+                    if "T" in stripped or " " in stripped
+                    else parsed_date.strftime("%d %b %Y")
+                )
         except ValueError:
             pass
         return value
@@ -64,22 +72,36 @@ def _display(value):
     if isinstance(value, dict):
         lines = []
         for key, item in value.items():
-            label = str(key).replace("_", " ").strip().capitalize()
-            lines.append(f"{label}: {_display(item)}")
+            # Skip empty fields inside nested records (like appointed_on: null)
+            if _nested and (item is None or item == "" or item == [] or item == {}):
+                continue
+            lines.append(f"{_label(key)}: {_display(item, _nested=True)}")
         return "\n".join(lines) if lines else "Not available"
 
     if isinstance(value, list):
         lines = []
         for item in value:
-            rendered = _display(item)
-            lines.append(f"- {rendered}")
+            if isinstance(item, dict):
+                # Render first field on the dash line, indent the rest to align
+                entries = []
+                for key, val in item.items():
+                    if val is None or val == "" or val == [] or val == {}:
+                        continue
+                    entries.append(f"{_label(key)}: {_display(val, _nested=True)}")
+                if not entries:
+                    continue
+                first, *rest = entries
+                block = first + "".join(f"\n  {line}" for line in rest)
+                lines.append(f"> {block}")
+            else:
+                rendered = _display(item, _nested=True)
+                lines.append(f"> {rendered}")
         return "\n".join(lines) if lines else "Not available"
 
     if isinstance(value, bool):
         return "Yes" if value else "No"
 
     return str(value)
-
 
 def _paragraph(value, style):
     return Paragraph(escape(_display(value)).replace("\n", "<br/>"), style)
