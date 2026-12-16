@@ -15,6 +15,7 @@ class Investigation:
     entities: dict[str, Entity] = field(default_factory=dict)
     relationships: dict[str, Relationship] = field(default_factory=dict)
     conflicts: list[dict] = field(default_factory=list)
+    collector_runs: list[dict] = field(default_factory=list)
 
     status: str = "created"
     created_at: str = field(
