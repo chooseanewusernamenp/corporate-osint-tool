@@ -30,7 +30,33 @@ function escapeHtml(value) {
 
 function formatValue(value) {
     if (value === null || value === undefined || value === "") return "Not provided";
-    if (typeof value === "object") return JSON.stringify(value, null, 2);
+    if (typeof value === "string") {
+        const trimmed = value.trim();
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+            try {
+                const parsed = JSON.parse(trimmed);
+                if (parsed && typeof parsed === "object") return formatValue(parsed);
+            } catch (_) {
+                // Preserve ordinary text that is not valid JSON.
+            }
+        }
+        const match = trimmed.match(/^(\\d{4})-(\\d{2})-(\\d{2})(?:[ T](\\d{2}:\\d{2}:\\d{2}))?$/);
+        if (match) {
+            const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])));
+            const formatted = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+            return formatted + (match[4] ? ", " + match[4] : "");
+        }
+        return value;
+    }
+    if (Array.isArray(value)) {
+        return value.length ? value.map(item => "- " + formatValue(item)).join("\\n") : "Not provided";
+    }
+    if (typeof value === "object") {
+        return Object.entries(value).map(([key, item]) =>
+            key.replaceAll("_", " ").replace(/\\b\\w/g, char => char.toUpperCase()) + ": " + formatValue(item)
+        ).join("\\n");
+    }
+    if (typeof value === "boolean") return value ? "Yes" : "No";
     return String(value);
 }
 
