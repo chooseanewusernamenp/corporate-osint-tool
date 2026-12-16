@@ -76,7 +76,7 @@ button {
 .brand-subtitle, .section-heading, .eyebrow, .metric-label, .panel-title, .depth-control > span {
     font-family: var(--font-mono);
     letter-spacing: .09em;
-    font-size: 12px;
+    font-size: 14px;
     color: var(--muted);
 }
 
@@ -968,7 +968,7 @@ h1 {
     background:var(--background);
     border:1px solid var(--border);
     border-radius:6px;
-    font:inherit;
+    font: 13px;
     text-transform:none;
     letter-spacing:0;
 }
