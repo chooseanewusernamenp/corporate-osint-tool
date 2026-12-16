@@ -107,17 +107,17 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
     cy = window.cytoscape({
         container,
         elements: [...nodeElements, ...edgeElements],
-        minZoom: 0.025, maxZoom: 3, wheelSensitivity: 0.16,
+        minZoom: 0.3, maxZoom: 4, wheelSensitivity: 0.16,
         style: [
             { selector: "node", style: {
                 "width": "data(size)", "height": "data(size)",
                 "shape": "ellipse", "background-color": "transparent",
                 "background-opacity": 0, "background-image": "data(icon)",
-                "background-fit": "none", "background-width": "64%", "background-height": "64%",
+                "background-fit": "none", "background-width": "100%", "background-height": "100%",
                 "background-position-x": "50%", "background-position-y": "50%",
                 "border-width": 1.5, "border-color": "data(color)",
                 "label": "data(label)", "color": textColor,
-                "font-family": "DotGothic16, monospace", "font-size": 9, "font-weight": 600,
+                "font-family": "DotGothic16, monospace", "font-size": 11, "font-weight": 600,
                 "text-wrap": "ellipsis", "text-max-width": 125,
                 "text-valign": "bottom", "text-halign": "center", "text-margin-y": 7,
                 "text-background-color": "data(color)", "text-background-opacity": 0,

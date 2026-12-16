@@ -7,9 +7,9 @@
     --panel-raised: #34455c;
     --input: #0a0e12;
     --selected: #1d354a;
-    --border: #1b493d;
+    --border: #7aa698;
     --border-strong: #347565;
-    --border-soft: #14382f;
+    --border-soft: #7aa698;
     --text: #d7eee4;
     --text-secondary: #cfdcf0;
     --muted: #7aa698;
@@ -24,7 +24,7 @@
 }
 
 body {
-    text-shadow: 0 0 7px rgba(104, 239, 207, .10);
+    text-shadow: 0 0 7px rgba(104, 239, 207, 0.496);
 }
 
 .brand-name,
@@ -87,7 +87,7 @@ h1,
 
 .launch-button {
     background: linear-gradient(105deg, #ff6eb5, #ff987f 58%, #e9d66d);
-    color: #1c1020;
+    color: #2c1b31;
     box-shadow: 0 0 12px rgba(255, 110, 181, .20);
     text-shadow: none;
 }
@@ -145,11 +145,11 @@ h1,
 .type-filter-options,
 .candidate-picker {
     background: #1f2937;
-    border-color: #347565;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, .45), 0 0 12px rgba(255, 110, 181, .06);
+    border-color: #dafff5;
+    box-shadow: 0 8px 24px rgba(101, 101, 101, 0.505), 0 0 12px rgba(255, 110, 181, .06);
 }
 
 ::selection {
-    color: #0a0e12;
+    color: #10161b;
     background: #ff8fc4;
 }

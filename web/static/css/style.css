@@ -401,12 +401,12 @@ h1 {
 
 .panel-title {
     color: var(--text);
-    font-size: 10px;
+    font-size: 13px;
 }
 
 .panel-subtitle {
     color: var(--muted);
-    font-size: 10px;
+    font-size: 12px;
     margin-top: 5px;
 }
 
@@ -469,7 +469,7 @@ h1 {
     gap: 5px;
     cursor: pointer;
     color: var(--text-secondary);
-    font-size: 9px;
+    font-size: 11px;
     white-space: nowrap;
 }
 
@@ -642,7 +642,7 @@ h1 {
     align-items: center;
     gap: 5px;
     color: var(--text-secondary);
-    font-size: 9px;
+    font-size: 11px;
 }
 
 .legend-dot {
@@ -702,7 +702,7 @@ h1 {
 }
 
 .inspector-empty span {
-    font-size: 10px;
+    font-size: 11px;
     line-height: 1.6;
     max-width: 210px;
 }
@@ -724,7 +724,7 @@ h1 {
 }
 
 .entity-name {
-    font-size: 16px;
+    font-size: 13px;
     line-height: 1.35;
     letter-spacing: -.025em;
     font-weight: 700;
@@ -734,7 +734,7 @@ h1 {
 
 .entity-id {
     color: var(--muted);
-    font: 9px var(--font-mono);
+    font: 11px var(--font-mono);
     overflow-wrap: anywhere;
     line-height: 1.5;
 }
@@ -747,7 +747,7 @@ h1 {
     display: flex;
     justify-content: space-between;
     color: var(--muted);
-    font: 9px var(--font-mono);
+    font: 11px var(--font-mono);
     letter-spacing: .08em;
     padding-bottom: 7px;
     border-bottom: 1px solid var(--border);
@@ -760,7 +760,7 @@ h1 {
     gap: 8px;
     padding: 6px 0;
     border-bottom: 1px solid var(--border-soft);
-    font-size: 10px;
+    font-size: 12px;
 }
 
 .detail-key {
@@ -954,7 +954,7 @@ h1 {
     flex-direction:column;
     gap:6px;
     color:var(--text-secondary);
-    font-size:11px;
+    font-size:12px;
     text-transform:uppercase;
     letter-spacing:.06em;
 }
@@ -966,7 +966,8 @@ h1 {
     padding:10px 11px;
     color:var(--text);
     background:var(--background);
-    border:1px solid var(--border);
+    border:1px solid #6a938c;
+    box-shadow: #94c2b9b8;
     border-radius:6px;
     font: 13px;
     text-transform:none;
@@ -1120,7 +1121,7 @@ h1 {
 
 .value-property dt {
     color: var(--muted);
-    font-size: 9px;
+    font-size: 11px;
     text-transform: capitalize;
     overflow-wrap: anywhere;
 }
@@ -1148,6 +1149,7 @@ h1 {
 /* Graph canvas presentation */
 .graph-canvas {
     overflow: hidden;
+    cursor: move;
 }
 
 .graph-count {
