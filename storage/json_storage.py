@@ -118,6 +118,7 @@ class JSONStorage:
             entities=entities,
             relationships=relationships,
             conflicts=data.get("conflicts", []),
+            collector_runs=data.get("collector_runs", []),
             status=data.get("status", "created"),
             created_at=data["created_at"]
         )
