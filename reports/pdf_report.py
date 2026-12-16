@@ -344,3 +344,21 @@ def build_investigation_report(investigation):
     doc.build(story, onFirstPage=page_decor, onLaterPages=page_decor)
     buffer.seek(0)
     return buffer.getvalue()
+
+
+def save_investigation_report(investigation, output_directory="data/reports"):
+    """Generate and persist a PDF report for a finalized investigation."""
+    from dataclasses import asdict, is_dataclass
+
+    if is_dataclass(investigation):
+        data = asdict(investigation)
+    elif isinstance(investigation, dict):
+        data = investigation
+    else:
+        raise TypeError("Investigation must be a dataclass or dictionary")
+
+    output_path = Path(output_directory)
+    output_path.mkdir(parents=True, exist_ok=True)
+    report_path = output_path / f"{data.get('id', 'investigation')}.pdf"
+    report_path.write_bytes(build_investigation_report(data))
+    return report_path
