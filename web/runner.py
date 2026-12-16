@@ -4,6 +4,7 @@ from core.normalizer import EntityNormalizer
 from engine.pivoting import PivotingEngine
 from engine.domain_organization_correlator import DomainOrganizationCorrelator
 from storage.json_storage import JSONStorage
+from reports.pdf_report import save_investigation_report
 
 
 def extract_registration_number(candidate):
@@ -148,3 +149,12 @@ def run_investigation(investigation_id, target_name, domain_name, selected_candi
         })
     finally:
         storage.save(investigation)
+        if investigation.status != "running":
+            try:
+                save_investigation_report(investigation)
+            except Exception as report_error:
+                investigation.conflicts.append({
+                    "kind": "report_generation_warning",
+                    "message": f"PDF report could not be generated: {report_error}"
+                })
+                storage.save(investigation)
