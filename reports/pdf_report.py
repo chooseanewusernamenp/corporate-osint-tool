@@ -103,8 +103,51 @@ def _display(value, _nested=False):
 
     return str(value)
 
+def _display_markup(value, _nested=False):
+    """Render report values as safe ReportLab markup with bold field labels."""
+    if value is None or value == "" or value == [] or value == {}:
+        return "Not available"
+
+    if isinstance(value, str):
+        stripped = value.strip()
+        if stripped.startswith(("{", "[")):
+            try:
+                parsed = json.loads(stripped)
+            except (TypeError, ValueError):
+                parsed = value
+            if isinstance(parsed, (dict, list)):
+                return _display_markup(parsed, _nested=_nested)
+        return escape(_display(value))
+
+    if isinstance(value, dict):
+        lines = []
+        for key, item in value.items():
+            if _nested and (item is None or item == "" or item == [] or item == {}):
+                continue
+            lines.append(
+                f"<b>{escape(_label(key))}</b> "
+                f"{_display_markup(item, _nested=True)}"
+            )
+        return "<br/>".join(lines) if lines else "Not available"
+
+    if isinstance(value, list):
+        lines = []
+        for item in value:
+            if isinstance(item, dict):
+                rendered = _display_markup(item, _nested=True)
+                if rendered != "Not available":
+                    lines.append(f"&bull; {rendered}")
+            else:
+                rendered = _display_markup(item, _nested=True)
+                if rendered != "Not available":
+                    lines.append(f"&bull; {rendered}")
+        return "<br/>".join(lines) if lines else "Not available"
+
+    return escape(_display(value))
+
+
 def _paragraph(value, style):
-    return Paragraph(escape(_display(value)).replace("\n", "<br/>"), style)
+    return Paragraph(_display_markup(value).replace("\n", "<br/>"), style)
 
 
 def _section_title(title, styles):
@@ -115,7 +158,7 @@ def _table(rows, styles, widths=None):
     wrapped = []
     for row in rows:
         wrapped.append([
-            Paragraph(escape(_display(cell)).replace("\n", "<br/>"), styles["Cell"])
+            Paragraph(_display_markup(cell).replace("\n", "<br/>"), styles["Cell"])
             for cell in row
         ])
     table = Table(wrapped, colWidths=widths, repeatRows=1, hAlign="LEFT")
