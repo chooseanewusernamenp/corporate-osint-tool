@@ -152,7 +152,19 @@ class PivotingEngine:
                 try:
                     result = collector.collect(entity)
                 except Exception as error:
-                    print(f"[ERROR] {collector_name}: {error}")
+                    error_message = str(error)
+                    print(f"[ERROR] {collector_name}: {error_message}")
+                    investigation.collector_runs.append({
+                        "entity_id": entity.id,
+                        "entity_name": entity.name,
+                        "entity_type": entity.type,
+                        "collector": collector_name,
+                        "status": "failed",
+                        "entities_discovered": 0,
+                        "relationships_discovered": 0,
+                        "errors": [error_message],
+                        "warnings": [],
+                    })
                     completed_collectors += 1
                     report("collecting", f"Error in {collector_name}; continuing")
                     continue
@@ -207,6 +219,23 @@ class PivotingEngine:
                     print(f"[ERROR] {collector_name}: {error}")
                 for warning in result.warnings:
                     print(f"[WARNING] {collector_name}: {warning}")
+
+                run_status = (
+                    "failed" if result.errors
+                    else "warning" if result.warnings
+                    else "success"
+                )
+                investigation.collector_runs.append({
+                    "entity_id": entity.id,
+                    "entity_name": entity.name,
+                    "entity_type": entity.type,
+                    "collector": collector_name,
+                    "status": run_status,
+                    "entities_discovered": len(result.entities),
+                    "relationships_discovered": len(result.relationships),
+                    "errors": list(result.errors),
+                    "warnings": list(result.warnings),
+                })
 
                 completed_collectors += 1
                 report("collecting", f"Finished {collector_name}")
