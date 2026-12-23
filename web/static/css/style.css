@@ -341,7 +341,7 @@ h1 {
     border-radius: 20px;
     padding: 6px 10px;
     color: var(--text-secondary);
-    font: 9px var(--font-mono);
+    font: 15px var(--font-mono);
     display: flex;
     align-items: center;
     gap: 7px;
@@ -960,7 +960,7 @@ h1 {
     display:grid;
     grid-template-columns: repeat(4,minmax(0,1fr));
     gap:10px;
-    padding: 0 18px 16px;
+    padding: 16px 20px 4px;
     align-items:end;
 }
 
@@ -1159,6 +1159,7 @@ h1 {
     display: block;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+    font-size: 12px;
 }
 
 /* Graph canvas presentation */
