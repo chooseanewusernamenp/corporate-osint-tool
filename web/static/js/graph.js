@@ -43,7 +43,7 @@ export function prepareGraphData(investigation, filters) {
 
 function makeIconData(type, color) {
     const icons = {
-        Organization: "/static/icons/star.svg",
+        Organization: "/static/icons/company.png",
         Person: "/static/icons/user-plus.svg",
         Domain: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
         IP: '<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/>',
@@ -113,12 +113,12 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "width": "data(size)", "height": "data(size)",
                 "shape": "ellipse", "background-color": "transparent",
                 "background-opacity": 0, "background-image": "data(icon)",
-                "background-fit": "none", "background-width": "100%", "background-height": "100%",
+                "background-fit": "none", "background-width": "75%", "background-height": "75%",
                 "background-position-x": "50%", "background-position-y": "50%",
-                "border-width": 1.5, "border-color": "data(color)",
+                "border-width": 1.1, "border-color": "data(color)",
                 "label": "data(label)", "color": textColor,
                 "font-family": "DotGothic16, monospace", "font-size": 11, "font-weight": 600,
-                "text-wrap": "ellipsis", "text-max-width": 125,
+                "text-wrap": "rectangle", "text-max-width": 125,
                 "text-valign": "bottom", "text-halign": "center", "text-margin-y": 7,
                 "text-background-color": "data(color)", "text-background-opacity": 0,
                 "text-outline-width": 0
