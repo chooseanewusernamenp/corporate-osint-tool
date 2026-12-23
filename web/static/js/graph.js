@@ -113,7 +113,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "background-position-x": "50%", "background-position-y": "50%",
                 "border-width": 1.1, "border-color": "data(color)",
                 "label": "data(label)", "color": textColor,
-                "font-family": "DotGothic16, monospace", "font-size": 14, "font-weight": 600,
+                "font-family": "DotGothic16, monospace", "font-size": 18, "font-weight": 600,
                 "text-wrap": "rectangle", "text-max-width": 125,
                 "text-valign": "bottom", "text-halign": "center",
                 "text-background-color": "data(color)", "text-background-opacity": 0,
@@ -123,7 +123,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "width": 102, "height": 102, "border-width": 2.5,
                 "background-color": "data(color)", "background-opacity": 0.1,
                 "underlay-color": "data(color)", "underlay-opacity": 0.12, "underlay-padding": 7,
-                "font-size": 15, "font-weight": 800, "text-max-width": 220
+                "font-size": 19, "font-weight": 800, "text-max-width": 220
             }},
             { selector: 'node[entityType = "DNSRecord"]', style: {
                 "width": 54, "height": 54, "border-width": 1.2, "opacity": 0.82,
@@ -154,14 +154,15 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
     });
 
     const layout = cy.layout({
-        name: "cose", animate: "end", animationDuration: 650,
+        name: "cose", animate: "end", animationDuration: 650, fit: false,
         nodeRepulsion: 24000, idealEdgeLength: 170, edgeElasticity: 85,
         nodeOverlap: 45, componentSpacing: 170, gravity: 0.1,
         numIter: 1200, padding: 70, nodeDimensionsIncludeLabels: true,
         randomize: true
     });
     layout.one("layoutstop", () => {
-        cy.panBy({ x: 0, y: Math.min(55, cy.height() * 0.07) });
+        cy.center();
+        cy.panBy({ x: 0, y: Math.max(70, cy.height() * 0.14) });
     });
     layout.run();
 
