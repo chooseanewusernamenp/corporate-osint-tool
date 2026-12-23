@@ -54,7 +54,7 @@ function makeIconData(type, color) {
         Product: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9"/>'
     };
     const paths = icons[type] || icons.Document;
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' +
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-4 -4 32 32" fill="none" stroke="' +
         color + '" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">' +
         '<g transform="translate(12 13.2) scale(1.5) translate(-12 -13.2)">' + paths + '</g></svg>';
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
