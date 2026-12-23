@@ -42,27 +42,23 @@ export function prepareGraphData(investigation, filters) {
 }
 
 function makeIconData(type, color) {
+    // A consistent icon family keeps every entity readable at graph scale.
     const icons = {
-        Organization: "/static/icons/company.png",
-        Person: "/static/icons/user-plus.svg",
+        Organization: '<path d="M4 20V7.5L12 3l8 4.5V20"/><path d="M2.5 20h19M8 9v2M12 9v2M16 9v2M8 14v2M12 14v2M16 14v2"/>',
+        Person: '<circle cx="12" cy="8" r="3.2"/><path d="M5 20c.5-3.6 3.1-5.5 7-5.5s6.5 1.9 7 5.5"/>',
         Domain: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
-        IP: '<rect x="4" y="4" width="16" height="6" rx="1.5"/><rect x="4" y="14" width="16" height="6" rx="1.5"/><path d="M7 7h.01M7 17h.01M11 7h6M11 17h6"/>',
-        DNSRecord: '<path d="M4 6h16M4 12h16M4 18h16"/><circle cx="7" cy="6" r="1"/><circle cx="7" cy="12" r="1"/><circle cx="7" cy="18" r="1"/>',
-        Location: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/>',
-        Document: '<path d="M6 3h8l5 5v13H6zM14 3v5h5M9 13h7M9 17h7"/>',
-        Product: '<path d="m12 3 9 5-9 5-9-5 9-5ZM3 8v9l9 5 9-5V8M12 13v9"/>'
+        IP: '<rect x="4" y="3.5" width="16" height="7" rx="1.8"/><rect x="4" y="13.5" width="16" height="7" rx="1.8"/><path d="M7.5 7h.01M7.5 17h.01M11 7h5M11 17h5"/>',
+        DNSRecord: '<path d="M5 6h14M5 12h14M5 18h14"/><circle cx="8" cy="6" r="1.4"/><circle cx="15" cy="12" r="1.4"/><circle cx="10" cy="18" r="1.4"/>',
+        Location: '<path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/>',
+        Document: '<path d="M6 3h8l5 5v13H6z"/><path d="M14 3v5h5M9 13h7M9 17h7"/>',
+        Product: '<path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9"/>'
     };
-    const icon = icons[type] || icons.Document;
-
-    // Image paths are used directly; inline SVG paths are wrapped and encoded.
-    if (icon.startsWith("/") || icon.startsWith("http://") || icon.startsWith("https://")) {
-        return icon;
-    }
-
-    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' + color + '" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + icon + '</svg>';
+    const paths = icons[type] || icons.Document;
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' +
+        color + '" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">' +
+        '<g>' + paths + '</g></svg>';
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
-
 export function renderGraph(container, entities, relationships, colors = {}, onSelect = () => {}) {
     if (cy) { cy.destroy(); cy = null; }
     container.innerHTML = "";
@@ -85,7 +81,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
     const nodeElements = entities.map(entity => {
         const color = palette[entity.type] || "#89949d";
         const isTarget = entity.id === target.id;
-        const prominence = isTarget ? 50 : Math.min(42, 30 + Math.min(12, degree.get(entity.id) || 0));
+        const prominence = isTarget ? 68 : Math.min(60, 44 + Math.min(16, (degree.get(entity.id) || 0) * 2));
         return {
             data: {
                 id: entity.id, label: entity.name || entity.id, entityType: entity.type,
@@ -107,34 +103,34 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
     cy = window.cytoscape({
         container,
         elements: [...nodeElements, ...edgeElements],
-        minZoom: 0.3, maxZoom: 4, wheelSensitivity: 0.16,
+        minZoom: 0.3, maxZoom: 4, zoom: 1.1, wheelSensitivity: 0.16,
         style: [
             { selector: "node", style: {
                 "width": "data(size)", "height": "data(size)",
                 "shape": "ellipse", "background-color": "transparent",
                 "background-opacity": 0, "background-image": "data(icon)",
-                "background-fit": "none", "background-width": "75%", "background-height": "75%",
+                "background-fit": "none", "background-width": "78%", "background-height": "78%",
                 "background-position-x": "50%", "background-position-y": "50%",
                 "border-width": 1.1, "border-color": "data(color)",
                 "label": "data(label)", "color": textColor,
-                "font-family": "DotGothic16, monospace", "font-size": 11, "font-weight": 600,
+                "font-family": "DotGothic16, monospace", "font-size": 12, "font-weight": 600,
                 "text-wrap": "rectangle", "text-max-width": 125,
-                "text-valign": "bottom", "text-halign": "center", "text-margin-y": 7,
+                "text-valign": "bottom", "text-halign": "center", "text-margin-y": 9,
                 "text-background-color": "data(color)", "text-background-opacity": 0,
                 "text-outline-width": 0
             }},
             { selector: "node[?isTarget]", style: {
-                "width": 54, "height": 54, "border-width": 2.5,
+                "width": 72, "height": 72, "border-width": 2.5,
                 "background-color": "data(color)", "background-opacity": 0.1,
                 "underlay-color": "data(color)", "underlay-opacity": 0.12, "underlay-padding": 7,
-                "font-size": 11, "font-weight": 800, "text-max-width": 180
+                "font-size": 13, "font-weight": 800, "text-max-width": 190
             }},
             { selector: 'node[entityType = "DNSRecord"]', style: {
-                "width": 25, "height": 25, "border-width": 1, "opacity": 0.72,
+                "width": 36, "height": 36, "border-width": 1.2, "opacity": 0.82,
                 "text-opacity": 0
             }},
             { selector: 'node[entityType = "IP"]', style: {
-                "width": 28, "height": 28, "border-width": 1.1
+                "width": 42, "height": 42, "border-width": 1.3
             }},
             { selector: "edge", style: {
                 "width": 1.1, "line-color": "#82909b",
@@ -159,8 +155,8 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
 
     cy.layout({
         name: "cose", animate: "end", animationDuration: 650,
-        nodeRepulsion: 18000, idealEdgeLength: 145, edgeElasticity: 85,
-        nodeOverlap: 35, componentSpacing: 150, gravity: 0.12,
+        nodeRepulsion: 24000, idealEdgeLength: 170, edgeElasticity: 85,
+        nodeOverlap: 45, componentSpacing: 170, gravity: 0.1,
         numIter: 1200, padding: 70, nodeDimensionsIncludeLabels: true,
         randomize: true
     }).run();
