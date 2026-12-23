@@ -81,7 +81,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
     const nodeElements = entities.map(entity => {
         const color = palette[entity.type] || "#89949d";
         const isTarget = entity.id === target.id;
-        const prominence = isTarget ? 86 : Math.min(76, 56 + Math.min(20, (degree.get(entity.id) || 0) * 2));
+        const prominence = isTarget ? 102 : Math.min(90, 66 + Math.min(24, (degree.get(entity.id) || 0) * 2));
         return {
             data: {
                 id: entity.id, label: entity.name || entity.id, entityType: entity.type,
@@ -113,24 +113,24 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "background-position-x": "50%", "background-position-y": "50%",
                 "border-width": 1.1, "border-color": "data(color)",
                 "label": "data(label)", "color": textColor,
-                "font-family": "DotGothic16, monospace", "font-size": 12, "font-weight": 600,
+                "font-family": "DotGothic16, monospace", "font-size": 14, "font-weight": 600,
                 "text-wrap": "rectangle", "text-max-width": 125,
-                "text-valign": "bottom", "text-halign": "center", "text-margin-y": 9,
+                "text-valign": "bottom", "text-halign": "center", "text-margin-y": 12,
                 "text-background-color": "data(color)", "text-background-opacity": 0,
                 "text-outline-width": 0
             }},
             { selector: "node[?isTarget]", style: {
-                "width": 88, "height": 88, "border-width": 2.5,
+                "width": 102, "height": 102, "border-width": 2.5,
                 "background-color": "data(color)", "background-opacity": 0.1,
                 "underlay-color": "data(color)", "underlay-opacity": 0.12, "underlay-padding": 7,
-                "font-size": 13, "font-weight": 800, "text-max-width": 190
+                "font-size": 15, "font-weight": 800, "text-max-width": 220
             }},
             { selector: 'node[entityType = "DNSRecord"]', style: {
-                "width": 44, "height": 44, "border-width": 1.2, "opacity": 0.82,
+                "width": 54, "height": 54, "border-width": 1.2, "opacity": 0.82,
                 "text-opacity": 0
             }},
             { selector: 'node[entityType = "IP"]', style: {
-                "width": 50, "height": 50, "border-width": 1.3
+                "width": 60, "height": 60, "border-width": 1.3
             }},
             { selector: "edge", style: {
                 "width": 1.1, "line-color": "#82909b",
@@ -153,13 +153,17 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
         ]
     });
 
-    cy.layout({
+    const layout = cy.layout({
         name: "cose", animate: "end", animationDuration: 650,
         nodeRepulsion: 24000, idealEdgeLength: 170, edgeElasticity: 85,
         nodeOverlap: 45, componentSpacing: 170, gravity: 0.1,
         numIter: 1200, padding: 70, nodeDimensionsIncludeLabels: true,
         randomize: true
-    }).run();
+    });
+    layout.one("layoutstop", () => {
+        cy.panBy({ x: 0, y: Math.min(55, cy.height() * 0.07) });
+    });
+    layout.run();
 
     cy.on("tap", "node", event => onSelect(event.target.id()));
     cy.on("tap", event => { if (event.target === cy) onSelect(null); });
