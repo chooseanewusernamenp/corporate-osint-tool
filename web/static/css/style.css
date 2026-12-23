@@ -56,15 +56,20 @@ button {
     color: var(--accent);
     border: 1px solid var(--border-strong);
     border-radius: 50%;
-    background: radial-gradient(circle, var(--panel-raised) 35%, var(--sidebar) 100%);
-    box-shadow: 0 0 18px color-mix(in srgb, var(--accent), transparent 82%),
-                inset 0 0 10px color-mix(in srgb, var(--accent), transparent 90%);
+    background: radial-gradient(circle at 32% 26%, color-mix(in srgb, var(--accent), var(--panel-raised) 82%) 0%, var(--panel-raised) 42%, var(--sidebar) 100%);
+    box-shadow: 0 5px 12px #0005,
+                0 0 18px color-mix(in srgb, var(--accent), transparent 82%),
+                inset 0 2px 5px #ffffff18,
+                inset 0 -4px 8px #0005,
+                inset 0 0 10px color-mix(in srgb, var(--accent), transparent 88%);
 }
 
 .brand-mark svg {
     width: 22px;
     height: 22px;
     stroke-width: 1.8;
+    filter: drop-shadow(0 1px 1px #0008) drop-shadow(0 0 4px color-mix(in srgb, var(--accent), transparent 55%));
+    transform: perspective(40px) rotateX(8deg);
 }
 
 .brand-name {
@@ -713,6 +718,7 @@ h1 {
 
 .entity-type-label {
     display: inline-flex;
+    padding-top: 5px;
     align-items: center;
     gap: 6px;
     color: var(--accent);
