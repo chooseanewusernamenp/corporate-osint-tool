@@ -56,7 +56,7 @@ function makeIconData(type, color) {
     const paths = icons[type] || icons.Document;
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="' +
         color + '" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">' +
-        '<g transform="translate(-4.2 -2.0) scale(1.35)">' + paths + '</g></svg>';
+        '<g transform="translate(12 12.5) scale(1.1) translate(-12 -12)">' + paths + '</g></svg>';
     return "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
 }
 export function renderGraph(container, entities, relationships, colors = {}, onSelect = () => {}) {
