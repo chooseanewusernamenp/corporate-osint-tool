@@ -111,7 +111,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "background-opacity": 0, "background-image": "data(icon)",
                 "background-fit": "contain", "background-width": "94%", "background-height": "94%",
                 "background-position-x": "50%", "background-position-y": "50%",
-                "border-width": 1.1, "border-color": "data(color)",
+                "border-width": 0, "border-color": "data(color)",
                 "label": "data(label)", "color": textColor,
                 "font-family": "DotGothic16, monospace", "font-size": 18, "font-weight": 600,
                 "text-wrap": "rectangle", "text-max-width": 125,
@@ -120,17 +120,17 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "text-outline-width": 0
             }},
             { selector: "node[?isTarget]", style: {
-                "width": 102, "height": 102, "border-width": 2.5,
-                "background-color": "data(color)", "background-opacity": 0.1,
-                "underlay-color": "data(color)", "underlay-opacity": 0.12, "underlay-padding": 7,
+                "width": 102, "height": 102, "border-width": 0,
+                "background-color": "transparent", "background-opacity": 0,
+                "underlay-opacity": 0, "underlay-padding": 0,
                 "font-size": 19, "font-weight": 800, "text-max-width": 220
             }},
             { selector: 'node[entityType = "DNSRecord"]', style: {
-                "width": 54, "height": 54, "border-width": 1.2, "opacity": 0.82,
+                "width": 54, "height": 54, "border-width": 0, "opacity": 0.82,
                 "text-opacity": 0
             }},
             { selector: 'node[entityType = "IP"]', style: {
-                "width": 60, "height": 60, "border-width": 1.3
+                "width": 60, "height": 60, "border-width": 0
             }},
             { selector: "edge", style: {
                 "width": 1.1, "line-color": "#82909b",
@@ -147,8 +147,8 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "width": 2.2, "opacity": 0.9
             }},
             { selector: "node:selected", style: {
-                "border-width": 3, "border-color": "#f0f4f6",
-                "underlay-opacity": 0.2, "underlay-padding": 9
+                "border-width": 0, "border-color": "#f0f4f6",
+                "underlay-opacity": 0, "underlay-padding": 0
             }}
         ]
     });
