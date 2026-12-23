@@ -1,4 +1,4 @@
-import { prepareGraphData, renderGraph, fitGraph, zoomGraph } from "./graph.js?v=20261223-5";
+import { prepareGraphData, renderGraph, fitGraph, zoomGraph } from "./graph.js?v=20261223-6";
 
 const state = {
     investigations: [],
