@@ -81,7 +81,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
     const nodeElements = entities.map(entity => {
         const color = palette[entity.type] || "#89949d";
         const isTarget = entity.id === target.id;
-        const prominence = isTarget ? 68 : Math.min(60, 44 + Math.min(16, (degree.get(entity.id) || 0) * 2));
+        const prominence = isTarget ? 86 : Math.min(76, 56 + Math.min(20, (degree.get(entity.id) || 0) * 2));
         return {
             data: {
                 id: entity.id, label: entity.name || entity.id, entityType: entity.type,
@@ -109,7 +109,7 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "width": "data(size)", "height": "data(size)",
                 "shape": "ellipse", "background-color": "transparent",
                 "background-opacity": 0, "background-image": "data(icon)",
-                "background-fit": "none", "background-width": "78%", "background-height": "78%",
+                "background-fit": "none", "background-width": "94%", "background-height": "94%",
                 "background-position-x": "50%", "background-position-y": "50%",
                 "border-width": 1.1, "border-color": "data(color)",
                 "label": "data(label)", "color": textColor,
@@ -120,17 +120,17 @@ export function renderGraph(container, entities, relationships, colors = {}, onS
                 "text-outline-width": 0
             }},
             { selector: "node[?isTarget]", style: {
-                "width": 72, "height": 72, "border-width": 2.5,
+                "width": 88, "height": 88, "border-width": 2.5,
                 "background-color": "data(color)", "background-opacity": 0.1,
                 "underlay-color": "data(color)", "underlay-opacity": 0.12, "underlay-padding": 7,
                 "font-size": 13, "font-weight": 800, "text-max-width": 190
             }},
             { selector: 'node[entityType = "DNSRecord"]', style: {
-                "width": 36, "height": 36, "border-width": 1.2, "opacity": 0.82,
+                "width": 44, "height": 44, "border-width": 1.2, "opacity": 0.82,
                 "text-opacity": 0
             }},
             { selector: 'node[entityType = "IP"]', style: {
-                "width": 42, "height": 42, "border-width": 1.3
+                "width": 50, "height": 50, "border-width": 1.3
             }},
             { selector: "edge", style: {
                 "width": 1.1, "line-color": "#82909b",
