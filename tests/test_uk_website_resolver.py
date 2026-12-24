@@ -48,8 +48,18 @@ class UKWebsiteResolverTests(unittest.TestCase):
         homepage_response.text = "<html><body>Unrelated website</body></html>"
 
         resolver = UKWebsiteResolver()
+        fallback_search_response = Mock()
+        fallback_search_response.url = "https://html.duckduckgo.com/html/?q=fallback"
+        fallback_search_response.text = ""
+        fallback_search_response.raise_for_status.return_value = None
+
+        resolver = UKWebsiteResolver()
         resolver.session.get = Mock(
-            side_effect=[search_response, homepage_response]
+            side_effect=[
+                search_response,
+                homepage_response,
+                fallback_search_response
+            ]
         )
 
         self.assertIsNone(
