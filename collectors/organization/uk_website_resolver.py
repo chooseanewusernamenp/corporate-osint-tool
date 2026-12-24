@@ -142,15 +142,19 @@ class UKWebsiteResolver:
         return href
 
     @classmethod
-    def _identity_tokens(cls, company_name):
+    def _identity_phrase(cls, company_name):
         normalized = "".join(
             char.lower() if char.isalnum() else " "
             for char in (company_name or "")
         )
-        return {
+        return " ".join(
             token for token in normalized.split()
             if len(token) > 1 and token not in cls.LEGAL_SUFFIXES
-        }
+        )
+
+    @classmethod
+    def _identity_tokens(cls, company_name):
+        return set(cls._identity_phrase(company_name).split())
 
     @staticmethod
     def _page_text(html):
@@ -199,8 +203,16 @@ class UKWebsiteResolver:
                     "match": "registration_number"
                 }, None
 
+            normalized_page = " ".join(
+                "".join(
+                    char.lower() if char.isalnum() else " "
+                    for char in text
+                ).split()
+            )
+            identity_phrase = self._identity_phrase(company_name)
             tokens = self._identity_tokens(company_name)
-            if tokens and all(token in text for token in tokens):
+
+            if identity_phrase and identity_phrase in normalized_page:
                 return {
                     "url": final_url,
                     "confidence": 0.8,
