@@ -56,6 +56,62 @@ class UKWebsiteResolverTests(unittest.TestCase):
             resolver.resolve("Example Widgets Limited", "01234567")
         )
 
+
+    def test_returns_low_confidence_candidate_for_distinctive_brand_name(self):
+        search_response = Mock()
+        search_response.url = "https://html.duckduckgo.com/html/?q=baxter"
+        search_response.text = (
+            '<a class="result__a" href="https://www.baxterhealthcare.co.uk/">'
+            'Baxter Healthcare</a>'
+        )
+        search_response.raise_for_status.return_value = None
+
+        homepage_response = Mock()
+        homepage_response.status_code = 200
+        homepage_response.url = "https://www.baxterhealthcare.co.uk/"
+        homepage_response.text = (
+            "<html><body><title>Baxter</title>"
+            "<p>Improving healthcare outcomes</p></body></html>"
+        )
+
+        resolver = UKWebsiteResolver()
+        resolver.session.get = Mock(
+            side_effect=[search_response, homepage_response]
+        )
+
+        result = resolver.resolve("BAXTER HEALTHCARE LIMITED", "00461365")
+
+        self.assertEqual(
+            result["url"],
+            "https://www.baxterhealthcare.co.uk/"
+        )
+        self.assertEqual(result["confidence"], 0.55)
+        self.assertEqual(result["identity_match"], "brand_name_only")
+
+    def test_falls_back_to_external_links_when_result_class_is_missing(self):
+        search_response = Mock()
+        search_response.url = "https://html.duckduckgo.com/html/?q=test"
+        search_response.text = (
+            '<a href="https://example.co.uk/">Example Widgets</a>'
+        )
+        search_response.raise_for_status.return_value = None
+
+        homepage_response = Mock()
+        homepage_response.status_code = 200
+        homepage_response.url = "https://example.co.uk/"
+        homepage_response.text = (
+            "<html><body>Example Widgets Limited 01234567</body></html>"
+        )
+
+        resolver = UKWebsiteResolver()
+        resolver.session.get = Mock(
+            side_effect=[search_response, homepage_response]
+        )
+
+        result = resolver.resolve("Example Widgets Limited", "01234567")
+
+        self.assertEqual(result["identity_match"], "registration_number")
+
     def test_excludes_registry_and_social_domains(self):
         self.assertTrue(
             UKWebsiteResolver._is_excluded("find-and-update.company-information.service.gov.uk")
