@@ -31,7 +31,7 @@ class UKWebsiteResolverTests(unittest.TestCase):
         result = resolver.resolve("Example Widgets Limited", "01234567")
 
         self.assertEqual(result["url"], "https://example.co.uk/")
-        self.assertEqual(result["confidence"], 0.9)
+        self.assertEqual(result["confidence"], 0.95)
 
     def test_does_not_return_unverified_candidate(self):
         search_response = Mock()
