@@ -662,7 +662,7 @@ h1 {
 
 .graph-count {
     color: var(--muted);
-    font: 9px var(--font-mono);
+    font: 12px var(--font-mono);
     white-space: nowrap;
 }
 
