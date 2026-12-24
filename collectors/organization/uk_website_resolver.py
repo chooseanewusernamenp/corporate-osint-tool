@@ -1,5 +1,6 @@
 from html.parser import HTMLParser
-from urllib.parse import parse_qs, unquote, urlsplit, urlunsplit
+import ipaddress
+from urllib.parse import parse_qs, unquote, urlsplit
 
 import requests
 
@@ -91,6 +92,16 @@ class UKWebsiteResolver:
 
             if "." not in host or len(host) > 253:
                 return None
+
+            try:
+                address = ipaddress.ip_address(host)
+                if not address.is_global:
+                    return None
+            except ValueError:
+                if host == "localhost" or host.endswith(
+                    (".localhost", ".local", ".internal", ".test")
+                ):
+                    return None
 
             return host
         except (TypeError, ValueError):
