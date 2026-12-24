@@ -112,7 +112,8 @@ class CompaniesHouseOrganizationCollector(BaseCollector):
         # company profile. Search only for the root target and validate the
         # candidate homepage before adding it to the investigation.
         if entity.depth == 0:
-            website = UKWebsiteResolver().resolve(
+            website_resolver = UKWebsiteResolver()
+            website = website_resolver.resolve(
                 normalized["name"],
                 data.get("company_number")
             )
@@ -142,7 +143,7 @@ class CompaniesHouseOrganizationCollector(BaseCollector):
                     )
             else:
                 result.warnings.append(
-                    f"UK website search: {UKWebsiteResolver().last_diagnostic}"
+                    f"UK website search: {website_resolver.last_diagnostic}"
                 )
 
         organization = Entity(
