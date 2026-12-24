@@ -28,7 +28,7 @@ class PivotingEngine:
 
     @staticmethod
     def _website_domain(organization):
-        """Create a primary Domain pivot from a registry-provided website."""
+        """Create a Domain pivot from a registry or validated search website."""
         website = organization.attributes.get("website")
         if not isinstance(website, str) or not website.strip():
             return None
@@ -44,8 +44,6 @@ class PivotingEngine:
             hostname = EntityNormalizer.normalize_primary_domain(hostname)
             if not hostname:
                 return None
-            # Do not turn IP literals, localhost, or single-label intranet
-            # names into public Domain entities.
             try:
                 ipaddress.ip_address(hostname)
                 return None
@@ -64,26 +62,34 @@ class PivotingEngine:
         except (ValueError, UnicodeError):
             return None
 
+        website_source = organization.attributes.get("website_source", "registry")
+        is_registry_website = website_source == "registry"
+        discovery_method = (
+            "organization_registry_website"
+            if is_registry_website
+            else "organization_search_website"
+        )
+        relationship_type = (
+            "HAS_WEBSITE" if is_registry_website else "POSSIBLE_WEBSITE"
+        )
+
         domain_id = f"domain:{hostname}"
         domain = Entity(
             id=domain_id,
             type="Domain",
             name=hostname,
             attributes={
-                "discovery_method": "organization_registry_website",
+                "discovery_method": discovery_method,
                 "primary_website": True
             },
             evidence=list(organization.evidence),
-            # A registry-verified primary website is a co-root of the
-            # investigation, like a domain supplied directly by the user.
-            # This gives both entry paths the same collection depth budget.
             depth=organization.depth
         )
         relationship = Relationship(
             id=f"website:{organization.id}:{domain_id}",
             source=organization.id,
             target=domain_id,
-            type="HAS_WEBSITE",
+            type=relationship_type,
             evidence=list(organization.evidence)
         )
         return domain, relationship
@@ -178,9 +184,6 @@ class PivotingEngine:
                         queue.append(existing.id)
                         queued.add(existing.id)
 
-                # Registry collectors enrich the existing Organization entity.
-                # Turn its official website into a first-class Domain pivot so
-                # DNS, email-security and certificate collectors can process it.
                 if entity.type == "Organization":
                     organization = investigation.entities.get(entity.id)
                     if organization:
@@ -206,7 +209,8 @@ class PivotingEngine:
                             if is_new_relationship:
                                 print(
                                     f"[RELATIONSHIP] {website_relationship.source} "
-                                    f"--HAS_WEBSITE--> {website_relationship.target}"
+                                    f"--{website_relationship.type}--> "
+                                    f"{website_relationship.target}"
                                 )
 
                 for relationship in result.relationships:
