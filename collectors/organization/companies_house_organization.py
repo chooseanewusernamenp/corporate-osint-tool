@@ -121,15 +121,28 @@ class CompaniesHouseOrganizationCollector(BaseCollector):
                 normalized["attributes"]["website"] = website["url"]
                 normalized["attributes"]["website_source"] = "search"
                 normalized["attributes"]["website_confidence"] = website["confidence"]
+                identity_match = website.get("identity_match", "unknown")
+                evidence_method = (
+                    "Search result and registration-number match"
+                    if identity_match == "registration_number"
+                    else "Search result and full company-name match"
+                    if identity_match == "full_company_name"
+                    else "Search result and brand-name match; legal-entity link not independently confirmed"
+                )
                 organization_evidence.append(Evidence.create(
                     source="DuckDuckGo and company website",
-                    method="Search result with homepage identity validation",
+                    method=evidence_method,
                     url=website["url"],
                     confidence=website["confidence"]
                 ))
+                if identity_match == "brand_name_only":
+                    result.warnings.append(
+                        "UK website search: brand-name match only; "
+                        "domain added as a possible website, not a verified legal-entity website"
+                    )
             else:
                 result.warnings.append(
-                    "UK website search: no candidate could be verified"
+                    f"UK website search: {UKWebsiteResolver().last_diagnostic}"
                 )
 
         organization = Entity(
