@@ -6,25 +6,28 @@ import requests
 
 
 class _SearchResultParser(HTMLParser):
-    """Extract result links from DuckDuckGo's HTML search page."""
+    """Extract result links, with a fallback for changed search-page markup."""
 
     def __init__(self):
         super().__init__()
         self.links = []
         self._current_href = None
         self._current_text = []
+        self._current_is_result = False
 
     def handle_starttag(self, tag, attrs):
         if tag != "a":
             return
 
         attributes = dict(attrs)
-        classes = attributes.get("class", "").split()
         href = attributes.get("href")
+        if not href:
+            return
 
-        if href and "result__a" in classes:
-            self._current_href = href
-            self._current_text = []
+        classes = attributes.get("class", "").split()
+        self._current_href = href
+        self._current_text = []
+        self._current_is_result = "result__a" in classes
 
     def handle_data(self, data):
         if self._current_href is not None:
@@ -34,10 +37,12 @@ class _SearchResultParser(HTMLParser):
         if tag == "a" and self._current_href is not None:
             self.links.append((
                 self._current_href,
-                " ".join(self._current_text).strip()
+                " ".join(self._current_text).strip(),
+                self._current_is_result
             ))
             self._current_href = None
             self._current_text = []
+            self._current_is_result = False
 
 
 class UKWebsiteResolver:
@@ -70,6 +75,13 @@ class UKWebsiteResolver:
         "the", "uk", "group", "holdings"
     }
 
+    GENERIC_NAME_TOKENS = {
+        "healthcare", "health", "medical", "medicine", "pharma",
+        "pharmaceutical", "services", "service", "international",
+        "industries", "industry", "systems", "solutions", "technology",
+        "technologies", "global", "corporation", "corporate"
+    }
+
     def __init__(self):
         self.session = requests.Session()
         self.session.headers.update({
@@ -78,6 +90,7 @@ class UKWebsiteResolver:
                 "+https://github.com/chooseanewusernamenp/corporate-osint-tool)"
             )
         })
+        self.last_diagnostic = "Search has not been started"
 
     @staticmethod
     def _domain_from_url(value):
@@ -163,12 +176,12 @@ class UKWebsiteResolver:
                 allow_redirects=True
             )
             if response.status_code >= 400:
-                return None
+                return None, f"{domain}: HTTP {response.status_code}"
 
             final_url = response.url
             final_domain = self._domain_from_url(final_url)
             if not final_domain or self._is_excluded(final_domain):
-                return None
+                return None, f"{domain}: redirected to an excluded or invalid host"
 
             text = self._page_text(response.text)
             normalized_number = "".join(
@@ -180,20 +193,49 @@ class UKWebsiteResolver:
             )
 
             if normalized_number and normalized_number in compact_page:
-                return final_url, 0.9
+                return {
+                    "url": final_url,
+                    "confidence": 0.95,
+                    "match": "registration_number"
+                }, None
 
             tokens = self._identity_tokens(company_name)
             if tokens and all(token in text for token in tokens):
-                return final_url, 0.75
+                return {
+                    "url": final_url,
+                    "confidence": 0.8,
+                    "match": "full_company_name"
+                }, None
 
-        except requests.RequestException:
-            return None
+            distinctive_tokens = {
+                token for token in tokens
+                if len(token) >= 5 and token not in self.GENERIC_NAME_TOKENS
+            }
+            matched_tokens = {
+                token for token in distinctive_tokens if token in text
+            }
 
-        return None
+            # A distinctive brand-name match is intentionally treated as a
+            # possible website, not proof that the domain belongs to the
+            # exact legal entity. PivotingEngine preserves that distinction.
+            if matched_tokens:
+                return {
+                    "url": final_url,
+                    "confidence": 0.55,
+                    "match": "brand_name_only"
+                }, None
+
+            return None, f"{domain}: homepage does not contain company identifiers"
+
+        except requests.RequestException as error:
+            return None, f"{domain}: homepage request failed ({error.__class__.__name__})"
 
     def resolve(self, company_name, company_number):
-        """Return a website only when its homepage contains company identifiers."""
+        """Return a verified or explicitly low-confidence website candidate."""
+        self.last_diagnostic = "No search performed"
+
         if not company_name or not company_number:
+            self.last_diagnostic = "Company name or registration number is missing"
             return None
 
         query = f'"{company_name}" "{company_number}" official website'
@@ -205,41 +247,70 @@ class UKWebsiteResolver:
                 timeout=self.TIMEOUT
             )
             response.raise_for_status()
-        except requests.RequestException:
+        except requests.RequestException as error:
+            self.last_diagnostic = (
+                f"Search request failed ({error.__class__.__name__})"
+            )
             return None
 
         parser = _SearchResultParser()
         parser.feed(response.text)
 
-        seen_domains = set()
+        # Prefer links marked as search results. If the provider changes its
+        # markup, fall back to external links and still apply strict filtering.
+        links = sorted(parser.links, key=lambda item: not item[2])
+        if not links:
+            self.last_diagnostic = "Search page returned no parseable links"
+            return None
 
-        for href, _title in parser.links:
+        seen_domains = set()
+        rejected = []
+
+        for href, _title, _is_result in links:
             candidate_url = self._search_result_url(href)
             domain = self._domain_from_url(candidate_url)
 
-            if (
-                not domain
-                or domain in seen_domains
-                or self._is_excluded(domain)
-            ):
+            if not domain or domain in seen_domains or self._is_excluded(domain):
                 continue
 
             seen_domains.add(domain)
-            verified = self._verify_homepage(
+            verified, reason = self._verify_homepage(
                 domain,
                 company_name,
                 company_number
             )
 
             if verified:
-                website_url, confidence = verified
+                self.last_diagnostic = (
+                    f"Candidate accepted: {domain}; "
+                    f"identity match={verified['match']}"
+                )
                 return {
-                    "url": website_url,
-                    "confidence": confidence,
+                    "url": verified["url"],
+                    "confidence": verified["confidence"],
                     "search_url": response.url,
+                    "identity_match": verified["match"],
                 }
+
+            if reason:
+                rejected.append(reason)
 
             if len(seen_domains) >= self.MAX_CANDIDATES:
                 break
+
+        if not seen_domains:
+            self.last_diagnostic = (
+                f"Search page contained {len(links)} links, "
+                "but no eligible external website candidates"
+            )
+        elif rejected:
+            self.last_diagnostic = (
+                f"Checked {len(seen_domains)} candidate(s); "
+                + "; ".join(rejected[:3])
+            )
+        else:
+            self.last_diagnostic = (
+                f"Checked {len(seen_domains)} candidate(s); none could be verified"
+            )
 
         return None
