@@ -1,8 +1,8 @@
-
 import os
 import requests
 
 from collectors.base_collector import BaseCollector, CollectorResult
+from collectors.organization.uk_website_resolver import UKWebsiteResolver
 
 from core.entity import Entity
 from core.relationship import Relationship
@@ -60,8 +60,6 @@ class CompaniesHouseOrganizationCollector(BaseCollector):
             confidence=1.0
         )
 
-        # Update the existing organization, not create a duplicate.
-        # Normalize organization data.
         previous_names = [
             {
                 "name": item.get("name"),
@@ -108,6 +106,32 @@ class CompaniesHouseOrganizationCollector(BaseCollector):
             }
         })
 
+        organization_evidence = [evidence]
+
+        # Companies House does not provide a public website field in the
+        # company profile. Search only for the root target and validate the
+        # candidate homepage before adding it to the investigation.
+        if entity.depth == 0:
+            website = UKWebsiteResolver().resolve(
+                normalized["name"],
+                data.get("company_number")
+            )
+
+            if website:
+                normalized["attributes"]["website"] = website["url"]
+                normalized["attributes"]["website_source"] = "search"
+                normalized["attributes"]["website_confidence"] = website["confidence"]
+                organization_evidence.append(Evidence.create(
+                    source="DuckDuckGo and company website",
+                    method="Search result with homepage identity validation",
+                    url=website["url"],
+                    confidence=website["confidence"]
+                ))
+            else:
+                result.warnings.append(
+                    "UK website search: no candidate could be verified"
+                )
+
         organization = Entity(
             id=entity.id,
             type="Organization",
@@ -118,11 +142,11 @@ class CompaniesHouseOrganizationCollector(BaseCollector):
                 **normalized["attributes"]
             },
             extensions=normalized["extensions"],
-            evidence=[evidence]
+            evidence=organization_evidence
         )
 
         result.entities.append(organization)
-        # Extract registered office address.
+
         address = data.get("registered_office_address") or {}
 
         address_fields = [
@@ -144,9 +168,7 @@ class CompaniesHouseOrganizationCollector(BaseCollector):
         ]
 
         if address_parts:
-
             full_address = ", ".join(address_parts)
-
             location_id = f"location:{entity.id}:registered_office"
 
             location = Entity(
