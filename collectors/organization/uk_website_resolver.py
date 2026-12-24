@@ -238,70 +238,90 @@ class UKWebsiteResolver:
             self.last_diagnostic = "Company name or registration number is missing"
             return None
 
-        query = f'"{company_name}" "{company_number}" official website'
-
-        try:
-            response = self.session.get(
-                self.SEARCH_URL,
-                params={"q": query},
-                timeout=self.TIMEOUT
-            )
-            response.raise_for_status()
-        except requests.RequestException as error:
-            self.last_diagnostic = (
-                f"Search request failed ({error.__class__.__name__})"
-            )
-            return None
-
-        parser = _SearchResultParser()
-        parser.feed(response.text)
-
-        # Prefer links marked as search results. If the provider changes its
-        # markup, fall back to external links and still apply strict filtering.
-        links = sorted(parser.links, key=lambda item: not item[2])
-        if not links:
-            self.last_diagnostic = "Search page returned no parseable links"
-            return None
-
+        # The exact query is preferred. A second query without the number is
+        # useful when search engines rank registry pages above the company's
+        # branded homepage. Any result still has to pass homepage validation.
+        queries = [
+            f'"{company_name}" "{company_number}" official website',
+            f'"{company_name}" official website',
+        ]
         seen_domains = set()
         rejected = []
+        search_errors = []
+        parsed_link_count = 0
 
-        for href, _title, _is_result in links:
-            candidate_url = self._search_result_url(href)
-            domain = self._domain_from_url(candidate_url)
-
-            if not domain or domain in seen_domains or self._is_excluded(domain):
+        for query in queries:
+            try:
+                response = self.session.get(
+                    self.SEARCH_URL,
+                    params={"q": query},
+                    timeout=self.TIMEOUT
+                )
+                response.raise_for_status()
+            except requests.RequestException as error:
+                search_errors.append(error.__class__.__name__)
                 continue
 
-            seen_domains.add(domain)
-            verified, reason = self._verify_homepage(
-                domain,
-                company_name,
-                company_number
-            )
+            parser = _SearchResultParser()
+            parser.feed(response.text)
 
-            if verified:
-                self.last_diagnostic = (
-                    f"Candidate accepted: {domain}; "
-                    f"identity match={verified['match']}"
+            # Prefer links marked as search results. If the provider changes
+            # its markup, fall back to external links and still apply filtering.
+            links = sorted(parser.links, key=lambda item: not item[2])
+            parsed_link_count += len(links)
+
+            for href, _title, _is_result in links:
+                candidate_url = self._search_result_url(href)
+                domain = self._domain_from_url(candidate_url)
+
+                if (
+                    not domain
+                    or domain in seen_domains
+                    or self._is_excluded(domain)
+                ):
+                    continue
+
+                seen_domains.add(domain)
+                verified, reason = self._verify_homepage(
+                    domain,
+                    company_name,
+                    company_number
                 )
-                return {
-                    "url": verified["url"],
-                    "confidence": verified["confidence"],
-                    "search_url": response.url,
-                    "identity_match": verified["match"],
-                }
 
-            if reason:
-                rejected.append(reason)
+                if verified:
+                    self.last_diagnostic = (
+                        f"Candidate accepted: {domain}; "
+                        f"identity match={verified['match']}"
+                    )
+                    return {
+                        "url": verified["url"],
+                        "confidence": verified["confidence"],
+                        "search_url": response.url,
+                        "identity_match": verified["match"],
+                    }
+
+                if reason:
+                    rejected.append(reason)
+
+                if len(seen_domains) >= self.MAX_CANDIDATES:
+                    break
 
             if len(seen_domains) >= self.MAX_CANDIDATES:
                 break
 
-        if not seen_domains:
+        if not seen_domains and not parsed_link_count:
+            if search_errors:
+                self.last_diagnostic = (
+                    "Search requests failed: " + ", ".join(search_errors)
+                )
+            else:
+                self.last_diagnostic = (
+                    "Search pages returned no parseable links"
+                )
+        elif not seen_domains:
             self.last_diagnostic = (
-                f"Search page contained {len(links)} links, "
-                "but no eligible external website candidates"
+                f"Parsed {parsed_link_count} search link(s), "
+                "but found no eligible external website candidates"
             )
         elif rejected:
             self.last_diagnostic = (
