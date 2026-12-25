@@ -23,10 +23,17 @@ class CertificateCollector(BaseCollector):
             )
             return result
 
+        # CT expansion is intentionally limited to investigation roots.
+        # Subdomains discovered by CT or DNS must never trigger more CT queries.
+        if entity.depth != 0:
+            return result
+
         domain = entity.name.lower().strip()
 
         try:
             response = None
+
+            certificates = None
 
             for attempt in range(3):
                 try:
@@ -41,9 +48,29 @@ class CertificateCollector(BaseCollector):
                             "User-Agent": "CorporateOSINT/1.0"
                         }
                     )
-
                     response.raise_for_status()
-                    break
+                    data = response.json()
+
+                    if isinstance(data, list) and data:
+                        certificates = data
+                        break
+
+                    if not isinstance(data, list):
+                        result.errors.append(
+                            "Unexpected JSON structure returned by crt.sh"
+                        )
+                        return result
+
+                    # crt.sh can occasionally return HTTP 200 with an empty
+                    # body/result during transient load. Retry that condition
+                    # instead of silently treating it as a complete search.
+                    if attempt == 2:
+                        result.warnings.append(
+                            f"crt.sh returned no certificate records for {domain} "
+                            "after 3 attempts; CT coverage may be incomplete."
+                        )
+                    else:
+                        time.sleep(2 * (attempt + 1))
 
                 except requests.RequestException as e:
                     if attempt == 2:
@@ -54,8 +81,8 @@ class CertificateCollector(BaseCollector):
 
                     time.sleep(2 * (attempt + 1))
 
-            data = response.json()
-            certificates = data
+            if not certificates:
+                return result
 
         except requests.RequestException as error:
             result.errors.append(f"crt.sh request failed: {error}")
@@ -94,7 +121,7 @@ class CertificateCollector(BaseCollector):
             evidence = Evidence.create(
                 source="crt.sh",
                 method="Certificate Transparency search",
-                url=f"https://crt.sh/?q={discovered_domain}"
+                url=f"https://crt.sh/?q=%25.{domain}&output=json"
             )
 
             discovered_entity = Entity(

@@ -1,0 +1,24 @@
+:root {
+    color-scheme: light;
+    --bg: #eceeea;
+    --sidebar: #e3e7e2;
+    --topbar: #f2f3ef;
+    --panel: #f8f9f5;
+    --panel-raised: #e9eee8;
+    --input: #f0f2ed;
+    --selected: #e1ebe8;
+    --border: #d7ddd6;
+    --border-strong: #bdc9c1;
+    --border-soft: #e7ebe5;
+    --text: #202b2a;
+    --text-secondary: #53615e;
+    --muted: #84918b;
+    --accent: #477b73;
+    --accent-dim: #d6e5df;
+    --success: #47846b;
+    --graph-bg: #f4f6f1;
+    --graph-dot: #dce3dc;
+    --radius: 8px;
+    --font-ui: "Manrope", sans-serif;
+    --font-mono: "DM Mono", monospace;
+}

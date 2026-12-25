@@ -1,9 +1,36 @@
 import ipaddress
 from typing import Any
+from urllib.parse import urlsplit
 
 
 class EntityNormalizer:
 
+
+    @staticmethod
+    def normalize_primary_domain(value):
+        """Normalize a primary website/input host to its apex-style hostname.
+
+        A leading www. is treated as the conventional web alias, not a
+        separate investigation root. Other subdomains are preserved.
+        """
+        if not isinstance(value, str) or not value.strip():
+            return None
+
+        candidate = value.strip()
+        if "://" not in candidate:
+            candidate = f"//{candidate}"
+
+        try:
+            hostname = urlsplit(candidate).hostname
+            if not hostname:
+                return None
+            hostname = hostname.rstrip(".").encode("idna").decode("ascii").lower()
+        except (ValueError, UnicodeError):
+            return None
+
+        if hostname.startswith("www."):
+            hostname = hostname[4:]
+        return hostname or None
 
     @staticmethod
     def normalize_entity(entity):

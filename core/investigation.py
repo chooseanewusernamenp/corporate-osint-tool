@@ -20,6 +20,7 @@ class Investigation:
     created_at: str = field(
         default_factory=lambda: datetime.now(timezone.utc).isoformat()
     )
+    collector_runs: list[dict] = field(default_factory=list)
 
     @staticmethod
     def _is_empty(value):

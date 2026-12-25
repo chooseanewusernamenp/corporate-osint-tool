@@ -1,4 +1,7 @@
 import json
+import os
+import tempfile
+import time
 from pathlib import Path
 from dataclasses import asdict
 
@@ -16,16 +19,49 @@ class JSONStorage:
 
     def save(self, investigation: Investigation):
         file_path = self.directory / f"{investigation.id}.json"
-        temp_path = file_path.with_suffix(".tmp")
-
         data = asdict(investigation)
+        temp_path = None
 
-        with open(temp_path, "w", encoding="utf-8") as file:
-            json.dump(data, file, ensure_ascii=False, indent=4)
+        try:
+            # A unique temporary file prevents overlapping saves from sharing
+            # the same .tmp path. Keeping it in the destination directory
+            # also ensures os.replace stays on the same filesystem.
+            with tempfile.NamedTemporaryFile(
+                mode="w",
+                encoding="utf-8",
+                dir=self.directory,
+                prefix=f".{investigation.id}.",
+                suffix=".tmp",
+                delete=False
+            ) as file:
+                temp_path = Path(file.name)
+                json.dump(data, file, ensure_ascii=False, indent=4)
+                file.flush()
+                os.fsync(file.fileno())
 
-        temp_path.replace(file_path)
+            # Windows may briefly deny replacement while another process
+            # (for example, the API reader or antivirus) has the JSON open.
+            # Retry transient sharing/permission errors instead of failing
+            # the entire investigation immediately.
+            delay = 0.1
+            for attempt in range(8):
+                try:
+                    os.replace(temp_path, file_path)
+                    temp_path = None
+                    break
+                except PermissionError:
+                    if attempt == 7:
+                        raise
+                    time.sleep(delay)
+                    delay = min(delay * 2, 1.0)
 
-        return file_path
+            return file_path
+        finally:
+            if temp_path is not None:
+                try:
+                    temp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
 
     def load(self, investigation_id: str) -> Investigation:
         file_path = self.directory / f"{investigation_id}.json"
@@ -82,6 +118,7 @@ class JSONStorage:
             entities=entities,
             relationships=relationships,
             conflicts=data.get("conflicts", []),
+            collector_runs=data.get("collector_runs", []),
             status=data.get("status", "created"),
             created_at=data["created_at"]
         )

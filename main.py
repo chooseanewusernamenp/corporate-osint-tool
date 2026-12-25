@@ -3,6 +3,7 @@ from uuid import uuid4
 
 from core.entity import Entity
 from core.investigation import Investigation
+from core.normalizer import EntityNormalizer
 
 from engine.pivoting import PivotingEngine
 from engine.target_resolver import TargetResolver
@@ -36,14 +37,7 @@ if country and country not in ("GB", "NO"):
 # ==========================================
 
 if domain_name:
-    domain_name = domain_name.lower().strip()
-
-    if domain_name.startswith("https://"):
-        domain_name = domain_name[8:]
-    elif domain_name.startswith("http://"):
-        domain_name = domain_name[7:]
-
-    domain_name = domain_name.split("/")[0].split(":")[0]
+    domain_name = EntityNormalizer.normalize_primary_domain(domain_name)
 
 
 # ==========================================
