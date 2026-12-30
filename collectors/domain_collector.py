@@ -15,8 +15,8 @@ class DomainCollector(BaseCollector):
 
     def __init__(self):
         self.resolver = dns.resolver.Resolver()
-        self.resolver.timeout = 3
-        self.resolver.lifetime = 5
+        self.resolver.timeout = 10
+        self.resolver.lifetime = 10
 
     def normalize_domain(self, domain: str) -> str:
         domain = domain.strip().lower()
