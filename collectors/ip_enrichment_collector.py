@@ -13,7 +13,7 @@ class IPEnrichmentCollector(BaseCollector):
     """Enrich an existing IP entity using public RDAP, ASN and PTR data."""
 
     RDAP_URL = "https://rdap.org/ip/{}"
-    RDAP_TIMEOUT = 10
+    RDAP_TIMEOUT = 30
     GEO_URL = "https://ipwho.is/{}"
     GEO_TIMEOUT = 10
     USER_AGENT = "CorporateOSINT/1.0"
